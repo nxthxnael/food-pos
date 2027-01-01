@@ -8,7 +8,7 @@ import { TransactionsPage } from "./components/TransactionsPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { type Backup, mergeById, salesToRestore } from "./lib/backup";
 import type { Business } from "./lib/business";
-import { load, newestFirst, save } from "./lib/db";
+import { load, newestFirst, onOtherWindowSave, save } from "./lib/db";
 import { checkPin, createPin, type Pin } from "./lib/pin";
 import { type PromptKeys, relayUrl } from "./lib/prompt";
 
@@ -52,22 +52,27 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [installPrompt, setInstallPrompt] = useState<InstallPrompt>();
+  const [oldRecordsMoved, setOldRecordsMoved] = useState(true);
   const [loading, setLoading] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
-    load()
-      .then(({ sales, settings }) => {
-        setTransactions(sales);
-        setProducts(settings.products ?? []);
-        setBusiness(settings.business);
-        setPin(settings.pin);
-        setPromptKeys(settings.promptKeys);
-        setLoading("ready");
-      })
-      .catch((error) => {
-        console.error(error);
-        setLoading("failed");
-      });
+    const loadRecords = () =>
+      load()
+        .then(({ sales, settings, oldRecordsMoved }) => {
+          setTransactions(sales);
+          setProducts(settings.products ?? []);
+          setBusiness(settings.business);
+          setPin(settings.pin);
+          setPromptKeys(settings.promptKeys);
+          setOldRecordsMoved(oldRecordsMoved);
+          setLoading("ready");
+        })
+        .catch((error) => {
+          console.error(error);
+          setLoading("failed");
+        });
+    loadRecords();
+    onOtherWindowSave(loadRecords);
   }, []);
 
   useEffect(() => {
@@ -217,6 +222,12 @@ export default function App() {
         navigateTo={navigateTo}
         currentPage={currentPage}
       />
+      {!oldRecordsMoved && (
+        <p role="alert" className="p-4 text-center text-red-600">
+          Some records from an older version could not be read. They are not shown here or in
+          backups, but they are still on this device.
+        </p>
+      )}
       {currentPage === "home" && (
         <HomePage
           products={products}

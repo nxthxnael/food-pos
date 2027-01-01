@@ -1,4 +1,5 @@
 import type { Product, Transaction } from "../App";
+import { isProduct, isSale } from "./backup";
 import type { Business } from "./business";
 import { keepPayment } from "./payment";
 import type { Pin } from "./pin";
@@ -11,11 +12,19 @@ export interface Settings {
   promptKeys?: PromptKeys;
 }
 
+const name = "food-pos";
+
+// tells the other open windows that the records changed
+const changes = new BroadcastChannel(name);
+export const onOtherWindowSave = (reload: () => void) => {
+  changes.onmessage = reload;
+};
+
 let opening: Promise<IDBDatabase> | undefined;
 
 function open() {
   return (opening ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open("food-pos", 1);
+    const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => {
       request.result.createObjectStore("sales", { keyPath: "id" });
       request.result.createObjectStore("settings");
@@ -45,6 +54,7 @@ export async function save(sales: Transaction[], settings: Partial<Settings> = {
   for (const [key, value] of Object.entries(settings))
     tx.objectStore("settings").put(value, key);
   await finished;
+  changes.postMessage(null);
   return kept;
 }
 
@@ -68,16 +78,25 @@ async function read() {
 
 /** Moves records kept in localStorage by older versions, and removes them only once stored. */
 async function importOldRecords() {
-  const sales = localStorage.getItem("snax_transactions");
-  const products = localStorage.getItem("snax_products");
-  if (!sales && !products) return;
-  await save(JSON.parse(sales ?? "[]"), products ? { products: JSON.parse(products) } : {});
+  const sales = JSON.parse(localStorage.getItem("snax_transactions") ?? "[]");
+  const products = JSON.parse(localStorage.getItem("snax_products") ?? "[]");
+  if (!sales.every(isSale) || !products.every(isProduct)) throw new Error("Old records are damaged");
+  if (!sales.length && !products.length) return;
+  // an old window may have written its products again after they were moved
+  const moved = (await read()).settings.products;
+  await save(sales, moved ? {} : { products });
   localStorage.removeItem("snax_transactions");
   localStorage.removeItem("snax_products");
 }
 
 export async function load() {
   // unreadable old records stay in localStorage and must not stop the app from opening
-  await importOldRecords().catch(console.error);
-  return read();
+  const oldRecordsMoved = await importOldRecords().then(
+    () => true,
+    (error) => {
+      console.error(error);
+      return false;
+    },
+  );
+  return { ...(await read()), oldRecordsMoved };
 }
