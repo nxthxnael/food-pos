@@ -27,45 +27,43 @@ export interface Transaction {
 
 type Page = "login" | "home" | "checkout" | "transactions" | "settings";
 
+function load<T>(key: string, fallback: T): T {
+  const saved = localStorage.getItem(key);
+  if (!saved) return fallback;
+  try {
+    return JSON.parse(saved);
+  } catch {
+    // keep the unreadable copy, because the next save overwrites this key
+    localStorage.setItem(`${key}_unreadable`, saved);
+    return fallback;
+  }
+}
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<Page>("login");
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => localStorage.getItem("snax_auth") === "true",
+  );
+  const [currentPage, setCurrentPage] = useState<Page>(
+    isAuthenticated ? "home" : "login",
+  );
   const [cart, setCart] = useState<CartItem[]>([]);
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [products, setProducts] = useState<Product[]>([
-    { id: "1", name: "Original Roll", price: 25 },
-    { id: "2", name: "Chilli Roll", price: 45 },
-  ]);
+  const [transactions, setTransactions] = useState<Transaction[]>(() =>
+    load("snax_transactions", []),
+  );
+  const [products, setProducts] = useState<Product[]>(() =>
+    load("snax_products", [
+      { id: "1", name: "Original Roll", price: 25 },
+      { id: "2", name: "Chilli Roll", price: 45 },
+    ]),
+  );
 
-  // Load data from localStorage on mount
-  useEffect(() => {
-    const savedAuth = localStorage.getItem("snax_auth");
-    const savedTransactions = localStorage.getItem("snax_transactions");
-    const savedProducts = localStorage.getItem("snax_products");
-
-    localStorage.removeItem("snax_auth");
-    localStorage.removeItem("snax_transactions");
-    localStorage.removeItem("snax_products");
-
-    if (savedAuth === "true") {
-      setIsAuthenticated(true);
-      setCurrentPage("home");
-    }
-    if (savedTransactions) {
-      setTransactions(JSON.parse(savedTransactions));
-    }
-    if (savedProducts) {
-      setProducts(JSON.parse(savedProducts));
-    }
-  }, []);
-
-  // Save transactions to localStorage whenever they change
+  // Save to localStorage whenever something changes
   useEffect(() => {
     if (isAuthenticated) {
       localStorage.setItem("snax_transactions", JSON.stringify(transactions));
       localStorage.setItem("snax_products", JSON.stringify(products));
-      localStorage.setItem("snax_auth", isAuthenticated.toString());
+      localStorage.setItem("snax_auth", "true");
     }
   }, [transactions, products, isAuthenticated]);
 
