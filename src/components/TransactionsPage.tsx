@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Badge } from './ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { toCsv } from '../lib/csv';
+import { download, localDay } from '../lib/download';
 import type { Transaction } from '../App';
 
 interface TransactionsPageProps {
@@ -15,9 +16,6 @@ interface TransactionsPageProps {
   navigateTo: (page: 'home' | 'checkout' | 'transactions' | 'settings') => void;
   onLogout: () => void;
 }
-
-// en-CA formats as yyyy-mm-dd, the same as a date input
-const localDay = (date: string | Date) => new Date(date).toLocaleDateString('en-CA');
 
 export function TransactionsPage({ transactions, navigateTo, onLogout }: TransactionsPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -52,15 +50,8 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
       ])
     ]);
 
-    const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv' }); // the mark makes excel read utf-8
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `transactions-${localDay(new Date())}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
+    // the leading mark makes excel read utf-8
+    download(`transactions-${localDay(new Date())}.csv`, 'text/csv', '\uFEFF', csvContent);
   };
 
   const getStatusColor = (status: Transaction['status']) => {
