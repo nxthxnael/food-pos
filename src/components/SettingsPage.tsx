@@ -71,11 +71,13 @@ export function SettingsPage({
   };
 
   const handleEditProduct = (product: Product) => {
+    resetMessages();
     setEditingProduct({ ...product });
     setIsNewProduct(false);
   };
 
   const handleAddProduct = () => {
+    resetMessages();
     setEditingProduct({ id: uuidv4(), name: "", price: 0 });
     setIsNewProduct(true);
   };
@@ -103,6 +105,7 @@ export function SettingsPage({
       setSuccess(isNewProduct ? "Product added successfully!" : "Product updated successfully!");
     } catch {
       setError("Could not save the product. Check that this device has free space.");
+      return;
     }
 
     setEditingProduct(null);
@@ -110,6 +113,7 @@ export function SettingsPage({
   };
 
   const confirmDelete = (productId: string) => {
+    resetMessages();
     setProductToDelete(productId);
     setIsDeleteDialogOpen(true);
   };
@@ -123,6 +127,7 @@ export function SettingsPage({
       setSuccess("Product deleted successfully!");
     } catch {
       setError("Could not delete the product. Please try again.");
+      return;
     }
     setIsDeleteDialogOpen(false);
     setProductToDelete(null);
@@ -325,6 +330,11 @@ export function SettingsPage({
                         />
                       </div>
                     </div>
+                    {error && (
+                      <p role="alert" className="text-sm text-red-600">
+                        {error}
+                      </p>
+                    )}
                     <DialogFooter>
                       <Button
                         variant="outline"
@@ -359,6 +369,11 @@ export function SettingsPage({
                         action cannot be undone.
                       </DialogDescription>
                     </DialogHeader>
+                    {error && (
+                      <p role="alert" className="text-sm text-red-600">
+                        {error}
+                      </p>
+                    )}
                     <DialogFooter>
                       <Button
                         variant="outline"
