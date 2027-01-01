@@ -26,7 +26,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
-  const wanted = request.mode === "navigate" ? "index.html" : request;
+  const wanted = request.mode === "navigate" ? "./" : request;
   event.respondWith(
     caches
       .open(CACHE)

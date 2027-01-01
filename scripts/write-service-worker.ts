@@ -15,6 +15,7 @@ writeFileSync(
   "build/sw.js",
   source
     .replace("__VERSION__", hash.digest("hex").slice(0, 12))
-    .replace("__FILES__", JSON.stringify(files)),
+    // many hosts redirect index.html to the folder, and browsers refuse a redirected copy as a page
+    .replace("__FILES__", JSON.stringify(files.map((f) => (f === "index.html" ? "./" : f)))),
 );
 console.log(`build/sw.js keeps ${files.length} files for offline use`);
