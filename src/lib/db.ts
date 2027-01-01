@@ -35,6 +35,9 @@ export async function save(sales: Transaction[], settings: Partial<Settings> = {
   await finished;
 }
 
+export const newestFirst = (sales: Transaction[]) =>
+  [...sales].sort((a, b) => b.date.localeCompare(a.date));
+
 async function read() {
   const tx = (await open()).transaction(["sales", "settings"]);
   const finished = done(tx);
@@ -43,7 +46,7 @@ async function read() {
   const values = tx.objectStore("settings").getAll();
   await finished;
   return {
-    sales: (sales.result as Transaction[]).sort((a, b) => b.date.localeCompare(a.date)),
+    sales: newestFirst(sales.result),
     settings: Object.fromEntries(
       keys.result.map((key, i) => [key, values.result[i]]),
     ) as Partial<Settings>,

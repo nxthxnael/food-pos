@@ -31,11 +31,15 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { v4 as uuidv4 } from "uuid";
-import type { Product } from "../App";
+import { BackupCard } from "./BackupCard";
+import type { Backup } from "../lib/backup";
+import type { Product, Transaction } from "../App";
 
 interface SettingsPageProps {
   products: Product[];
   updateProducts: (products: Product[]) => Promise<void>;
+  transactions: Transaction[];
+  restore: (backup: Backup) => Promise<void>;
   navigateTo: (page: "home" | "checkout" | "transactions" | "settings") => void;
   onLogout: () => void;
 }
@@ -43,6 +47,8 @@ interface SettingsPageProps {
 export function SettingsPage({
   products,
   updateProducts,
+  transactions,
+  restore,
   navigateTo,
   onLogout,
 }: SettingsPageProps) {
@@ -128,9 +134,10 @@ export function SettingsPage({
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto space-y-6">
           <Tabs defaultValue="about">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="about">About</TabsTrigger>
-              <TabsTrigger value="products">Product Management</TabsTrigger>
+              <TabsTrigger value="products">Products</TabsTrigger>
+              <TabsTrigger value="backup">Backup</TabsTrigger>
             </TabsList>
 
             {/* About Tab */}
@@ -245,6 +252,10 @@ export function SettingsPage({
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="backup">
+              <BackupCard backup={{ sales: transactions, products }} restore={restore} />
             </TabsContent>
 
             {/* Product Management Tab */}

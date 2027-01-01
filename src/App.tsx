@@ -4,7 +4,8 @@ import { HomePage } from "./components/HomePage";
 import { CheckoutPage } from "./components/CheckoutPage";
 import { TransactionsPage } from "./components/TransactionsPage";
 import { SettingsPage } from "./components/SettingsPage";
-import { load, save } from "./lib/db";
+import { type Backup, mergeById } from "./lib/backup";
+import { load, newestFirst, save } from "./lib/db";
 
 export interface Product {
   id: string;
@@ -118,6 +119,13 @@ export default function App() {
     setProducts(newProducts);
   };
 
+  const restore = async (backup: Backup) => {
+    const newProducts = mergeById(products, backup.products);
+    await save(backup.sales, { products: newProducts });
+    setProducts(newProducts);
+    setTransactions(newestFirst(mergeById(transactions, backup.sales)));
+  };
+
   const navigateTo = (page: Page) => {
     setCurrentPage(page);
   };
@@ -170,6 +178,8 @@ export default function App() {
         <SettingsPage
           products={products}
           updateProducts={updateProducts}
+          transactions={transactions}
+          restore={restore}
           navigateTo={navigateTo}
           onLogout={handleLogout}
         />
