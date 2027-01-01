@@ -32,13 +32,16 @@ test("rejects files that would break the records", () => {
   assert.throws(() => parseBackup('{"app":"food-pos","version":2}'), /newer version/);
   const broken = [
     { ...sale, date: "soon" },
+    { ...sale, date: 5 },
     { ...sale, total: "50" },
     { ...sale, status: "Free" },
     { ...sale, items: [{ quantity: 1 }] },
     null,
-  ] as Transaction[];
+  ] as unknown as Transaction[];
   for (const bad of broken)
     assert.throws(() => parseBackup(createBackup({ sales: [bad], products: [] })), /damaged/);
+  const twice = { sales: [sale, { ...sale, total: 60 }], products: [] };
+  assert.throws(() => parseBackup(createBackup(twice)), /damaged/);
   const badTill = { sales: [], products: [], business: { ...business, number: "12" } };
   assert.throws(() => parseBackup(createBackup(badTill)), /damaged/);
 });

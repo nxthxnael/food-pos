@@ -14,9 +14,10 @@ const isBusiness = (b: Business) =>
   !checkBusiness(b);
 const isText = (value: unknown) => typeof value === "string" && value !== "";
 const isAmount = (value: unknown) => Number.isFinite(value) && (value as number) >= 0;
-const isProduct = (p: Product) => isText(p?.id) && isText(p.name) && isAmount(p.price);
-const isSale = (s: Transaction) =>
+export const isProduct = (p: Product) => isText(p?.id) && isText(p.name) && isAmount(p.price);
+export const isSale = (s: Transaction) =>
   isText(s?.id) &&
+  typeof s.date === "string" &&
   !Number.isNaN(Date.parse(s.date)) &&
   typeof s.phoneNumber === "string" &&
   ["string", "undefined"].includes(typeof s.mpesaCode) &&
@@ -25,6 +26,9 @@ const isSale = (s: Transaction) =>
   ["Paid", "Pending", "Failed"].includes(s.status) &&
   Array.isArray(s.items) &&
   s.items.every((item) => isProduct(item?.product) && isAmount(item.quantity));
+
+const haveOwnIds = (records: { id: string }[]) =>
+  new Set(records.map((record) => record.id)).size === records.length;
 
 export const createBackup = (backup: Backup) =>
   JSON.stringify({ app: "food-pos", version: 1, ...backup });
@@ -45,6 +49,8 @@ export function parseBackup(text: string): Backup {
     !Array.isArray(products) ||
     !sales.every(isSale) ||
     !products.every(isProduct) ||
+    !haveOwnIds(sales) ||
+    !haveOwnIds(products) ||
     (business && !isBusiness(business))
   )
     throw new Error("This backup is damaged, so nothing was restored.");
