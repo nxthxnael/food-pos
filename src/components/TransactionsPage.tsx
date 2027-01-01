@@ -22,6 +22,9 @@ interface TransactionsPageProps {
   saveSale: (sale: Transaction) => Promise<void>;
 }
 
+// older versions marked every sale as paid without asking for a code
+const needsPayment = (sale: Transaction) => sale.status !== 'Paid' || !sale.mpesaCode;
+
 export function TransactionsPage({
   transactions,
   business,
@@ -222,7 +225,7 @@ export function TransactionsPage({
                           {transaction.mpesaCode && (
                             <div className="font-mono text-sm">{transaction.mpesaCode}</div>
                           )}
-                          {transaction.status !== 'Paid' && (
+                          {needsPayment(transaction) && (
                             <Button variant="outline" size="sm" onClick={() => setToPay(transaction)}>
                               Record payment
                             </Button>
@@ -281,7 +284,7 @@ export function TransactionsPage({
                       {transaction.mpesaCode && (
                         <p className="font-mono text-sm">{transaction.mpesaCode}</p>
                       )}
-                      {transaction.status !== 'Paid' && (
+                      {needsPayment(transaction) && (
                         <Button variant="outline" size="sm" onClick={() => setToPay(transaction)}>
                           Record payment
                         </Button>
@@ -304,7 +307,7 @@ export function TransactionsPage({
             </DialogDescription>
           </DialogHeader>
           {toPay &&
-            (promptKeys && toPay.phoneNumber ? (
+            (promptKeys && toPay.phoneNumber && toPay.status !== 'Paid' ? (
               <PromptPanel
                 sale={toPay}
                 business={business}
