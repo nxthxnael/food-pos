@@ -20,15 +20,18 @@ interface PaymentFormProps {
 export function PaymentForm({ sale, sales, saveSale, unpaid, onSaved }: PaymentFormProps) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const record = async (changes: Pick<Transaction, "status" | "mpesaCode">) => {
     const updated = { ...sale, ...changes };
+    setSaving(true);
     try {
       await saveSale(updated);
       onSaved(updated);
     } catch {
       setError("Could not save this sale. Write it down, then free some space on this device.");
     }
+    setSaving(false);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -61,13 +64,14 @@ export function PaymentForm({ sale, sales, saveSale, unpaid, onSaved }: PaymentF
         </p>
       </div>
       <div className="flex flex-col sm:flex-row gap-3">
-        <Button type="submit" className="flex-1 bg-green-600 hover:bg-green-700 text-white">
+        <Button type="submit" disabled={saving} className="flex-1 bg-green-600 hover:bg-green-700 text-white">
           <CheckCircle className="w-4 h-4 mr-2" />
           Confirm payment
         </Button>
         <Button
           type="button"
           variant="outline"
+          disabled={saving}
           className="flex-1 border-gray-300"
           onClick={() => record({ status: unpaid })}
         >

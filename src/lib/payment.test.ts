@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Transaction } from "../App";
-import { checkMpesaCode, newSaleId, smsRequest, toKenyanPhone } from "./payment.ts";
+import { checkMpesaCode, keepPayment, newSaleId, smsRequest, toKenyanPhone } from "./payment.ts";
 
 test("reads the ways kenyans write a phone number", () => {
   for (const typed of ["0712345678", "712345678", "254712345678", "+254 712-345 678"])
@@ -9,6 +9,14 @@ test("reads the ways kenyans write a phone number", () => {
   assert.equal(toKenyanPhone("0110345678"), "+254110345678");
   for (const typed of ["", "07123456789", "071234567", "0212345678", "+255712345678"])
     assert.equal(toKenyanPhone(typed), undefined);
+});
+
+test("an older copy never undoes a recorded payment", () => {
+  const paid = { id: "TX1", status: "Paid", mpesaCode: "UA12BC34DE" } as Transaction;
+  const pending = { id: "TX1", status: "Pending" } as Transaction;
+  assert.equal(keepPayment(paid, pending), paid);
+  assert.equal(keepPayment(pending, paid), paid);
+  assert.equal(keepPayment(undefined, pending), pending);
 });
 
 test("one m-pesa code pays for one sale", () => {

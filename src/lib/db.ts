@@ -1,5 +1,6 @@
 import type { Product, Transaction } from "../App";
 import type { Business } from "./business";
+import { keepPayment } from "./payment";
 import type { Pin } from "./pin";
 import type { PromptKeys } from "./prompt";
 
@@ -31,14 +32,20 @@ function done(tx: IDBTransaction) {
   });
 }
 
-/** Saves sales and settings together: either all of it is stored or none. */
+/** Saves sales and settings together, all or none, and returns the sales as stored. */
 export async function save(sales: Transaction[], settings: Partial<Settings> = {}) {
   const tx = (await open()).transaction(["sales", "settings"], "readwrite");
   const finished = done(tx);
-  for (const sale of sales) tx.objectStore("sales").put(sale);
+  const store = tx.objectStore("sales");
+  const kept = [...sales];
+  sales.forEach((sale, i) => {
+    const stored = store.get(sale.id);
+    stored.onsuccess = () => store.put((kept[i] = keepPayment(stored.result, sale)));
+  });
   for (const [key, value] of Object.entries(settings))
     tx.objectStore("settings").put(value, key);
   await finished;
+  return kept;
 }
 
 export const newestFirst = (sales: Transaction[]) =>

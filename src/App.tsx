@@ -155,8 +155,8 @@ export default function App() {
   };
 
   const saveSale = async (sale: Transaction) => {
-    await save([sale]);
-    setTransactions((current) => newestFirst(mergeById(current, [sale])));
+    const stored = await save([sale]);
+    setTransactions((current) => newestFirst(mergeById(current, stored)));
   };
 
   const updateProducts = async (newProducts: Product[]) => {
@@ -167,13 +167,13 @@ export default function App() {
   const restore = async (backup: Backup) => {
     const newProducts = mergeById(backup.products, products);
     const newSales = salesToRestore(transactions, backup.sales);
-    await save(newSales, {
+    const stored = await save(newSales, {
       products: newProducts,
       ...(backup.business && { business: backup.business }),
     });
     setProducts(newProducts);
     setBusiness(backup.business ?? business);
-    setTransactions(newestFirst(mergeById(transactions, newSales)));
+    setTransactions((current) => newestFirst(mergeById(current, stored)));
   };
 
   const navigateTo = (page: Page) => {
