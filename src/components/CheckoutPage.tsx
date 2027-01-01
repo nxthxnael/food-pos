@@ -43,6 +43,7 @@ export function CheckoutPage({
   const [saved, setSaved] = useState<Transaction>();
 
   const { subtotal, discount: discountAmount, tax, total: grandTotal } = calculateTotals(cart, discount, business.vatPercent);
+  const rounding = grandTotal - (subtotal - discountAmount + tax);
 
   const sale: Transaction = {
     id: saleId,
@@ -148,6 +149,12 @@ export function CheckoutPage({
                   <div className="flex items-center justify-between text-gray-600">
                     <span>VAT ({business.vatPercent}%):</span>
                     <span>KSH {tax.toFixed(2)}</span>
+                  </div>
+                )}
+                {Math.abs(rounding) >= 0.005 && (
+                  <div className="flex items-center justify-between text-gray-600">
+                    <span>Rounding:</span>
+                    <span>KSH {rounding.toFixed(2)}</span>
                   </div>
                 )}
                 <Separator />

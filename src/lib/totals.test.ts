@@ -19,6 +19,7 @@ test("rounds the total to a whole shilling", () => {
   assert.equal(calculateTotals(cart(25, 1), 0, 16).tax, 4);
   assert.equal(calculateTotals(cart(0.1, 3), 0, 0).subtotal, 0.3);
   assert.equal(calculateTotals(cart(45.5, 1), 0, 0).total, 46);
+  assert.equal(calculateTotals(cart(0.29, 1), 50, 0).discount, 0.15);
 });
 
 test("handles an empty cart and a full discount", () => {

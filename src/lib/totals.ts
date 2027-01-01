@@ -1,6 +1,7 @@
 import type { CartItem } from "../App";
 
-const toCents = (amount: number) => Math.round(amount * 100) / 100;
+// toFixed first, because 0.145 * 100 is 14.499999999999998
+const toCents = (amount: number) => Math.round(Number((amount * 100).toFixed(6))) / 100;
 
 export function calculateTotals(
   cart: CartItem[],
