@@ -53,7 +53,7 @@ export function Header({ onLogout, navigateTo, currentPage }: HeaderProps) {
             </div>
             <div>
               <h1 className="text-xl" style={{ color: "#333333" }}>
-                Snax Delights POS
+                Food POS
               </h1>
               <p className="text-sm text-gray-500">Point of Sale System</p>
             </div>

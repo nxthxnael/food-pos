@@ -60,7 +60,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             </div>
           </div>
           <CardTitle className="text-3xl" style={{ color: "#333333" }}>
-            Snax Delights POS
+            Food POS
           </CardTitle>
           <CardDescription>Sign in to manage your sales</CardDescription>
         </CardHeader>
