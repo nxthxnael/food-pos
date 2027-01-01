@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Badge } from './ui/badge';
 import { Alert, AlertDescription } from './ui/alert';
+import { toKenyanPhone } from '../lib/payment';
 import type { Product, CartItem } from '../App';
 
 interface HomePageProps {
@@ -36,12 +37,6 @@ export function HomePage({
   const itemTotal = selectedProduct ? selectedProduct.price * quantity : 0;
   const cartTotal = cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
 
-  const validatePhoneNumber = (phone: string): boolean => {
-    // Kenyan phone number validation: +254 followed by 9 digits
-    const kenyanRegex = /^\+254[17]\d{8}$/;
-    return kenyanRegex.test(phone);
-  };
-
   const handlePhoneChange = (value: string) => {
     setError('');
     setPhoneNumber(value);
@@ -49,16 +44,6 @@ export function HomePage({
 
   const handleAddToCart = () => {
     setError('');
-
-    if (!phoneNumber) {
-      setError('Please enter customer phone number');
-      return;
-    }
-
-    if (!validatePhoneNumber(phoneNumber)) {
-      setError('Invalid phone number. Please use format: +254XXXXXXXXX');
-      return;
-    }
 
     if (!selectedProduct) {
       setError('Please select a product');
@@ -77,13 +62,9 @@ export function HomePage({
   const handleProceedToCheckout = () => {
     setError('');
 
-    if (!phoneNumber) {
-      setError('Please enter customer phone number');
-      return;
-    }
-
-    if (!validatePhoneNumber(phoneNumber)) {
-      setError('Invalid phone number. Please use format: +254XXXXXXXXX');
+    const phone = toKenyanPhone(phoneNumber);
+    if (phoneNumber.trim() && !phone) {
+      setError('Invalid phone number. Use a Kenyan number such as 0712345678, or leave it empty.');
       return;
     }
 
@@ -92,6 +73,7 @@ export function HomePage({
       return;
     }
 
+    setPhoneNumber(phone ?? '');
     navigateTo('checkout');
   };
 
@@ -123,16 +105,16 @@ export function HomePage({
 
                 {/* Phone Number Input */}
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Customer Phone Number (M-Pesa)</Label>
+                  <Label htmlFor="phone">Customer Phone Number (optional)</Label>
                   <Input
                     id="phone"
                     type="tel"
-                    placeholder="+254712345678"
+                    placeholder="0712345678"
                     value={phoneNumber}
                     onChange={(e) => handlePhoneChange(e.target.value)}
                     className="border-gray-300"
                   />
-                  <p className="text-sm text-gray-500">Format: +254XXXXXXXXX</p>
+                  <p className="text-sm text-gray-500">Needed only to send a payment request by SMS</p>
                 </div>
 
                 {/* Product Selection */}
