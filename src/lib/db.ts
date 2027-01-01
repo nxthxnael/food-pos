@@ -12,7 +12,8 @@ export interface Settings {
   promptKeys?: PromptKeys;
 }
 
-const name = "food-pos";
+// two copies of the app in different folders of one address must not share records
+const name = `food-pos ${new URL(".", location.href).pathname}`;
 
 // tells the other open windows that the records changed
 const changes = new BroadcastChannel(name);

@@ -1,5 +1,7 @@
 // write-service-worker.ts fills in the two placeholders after each build
-const CACHE = "food-pos-__VERSION__";
+// the scope keeps copies of the app in other folders of the same address apart
+const PREFIX = `food-pos ${registration.scope} `;
+const CACHE = `${PREFIX}__VERSION__`;
 const FILES = __FILES__;
 
 self.addEventListener("install", (event) => {
@@ -16,7 +18,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("food-pos-") && key !== CACHE)
+            .filter((key) => key.startsWith(PREFIX) && key !== CACHE)
             .map((key) => caches.delete(key)),
         ),
       ),
