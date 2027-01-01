@@ -7,6 +7,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Badge } from './ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
+import { PromptPanel } from './PromptPanel';
+import type { Business } from '../lib/business';
+import type { PromptKeys } from '../lib/prompt';
 import { PaymentForm } from './PaymentForm';
 import { toCsv } from '../lib/csv';
 import { download, localDay } from '../lib/download';
@@ -14,10 +17,17 @@ import type { Transaction } from '../App';
 
 interface TransactionsPageProps {
   transactions: Transaction[];
+  business: Business;
+  promptKeys?: PromptKeys;
   saveSale: (sale: Transaction) => Promise<void>;
 }
 
-export function TransactionsPage({ transactions, saveSale }: TransactionsPageProps) {
+export function TransactionsPage({
+  transactions,
+  business,
+  promptKeys,
+  saveSale,
+}: TransactionsPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [toPay, setToPay] = useState<Transaction>();
@@ -69,6 +79,16 @@ export function TransactionsPage({ transactions, saveSale }: TransactionsPagePro
         return 'bg-gray-100 text-gray-800 border-gray-200';
     }
   };
+
+  const payByHand = (sale: Transaction) => (
+    <PaymentForm
+      sale={sale}
+      sales={transactions}
+      saveSale={saveSale}
+      unpaid="Failed"
+      onSaved={() => setToPay(undefined)}
+    />
+  );
 
   return (
     <>
@@ -283,15 +303,20 @@ export function TransactionsPage({ transactions, saveSale }: TransactionsPagePro
               KSH {toPay?.total} for sale {toPay?.id}
             </DialogDescription>
           </DialogHeader>
-          {toPay && (
-            <PaymentForm
-              sale={toPay}
-              sales={transactions}
-              saveSale={saveSale}
-              unpaid="Failed"
-              onSaved={() => setToPay(undefined)}
-            />
-          )}
+          {toPay &&
+            (promptKeys && toPay.phoneNumber ? (
+              <PromptPanel
+                sale={toPay}
+                business={business}
+                keys={promptKeys}
+                saveSale={saveSale}
+                onPaid={() => setToPay(undefined)}
+              >
+                {payByHand}
+              </PromptPanel>
+            ) : (
+              payByHand(toPay)
+            ))}
         </DialogContent>
       </Dialog>
     </>

@@ -114,7 +114,7 @@ export function HomePage({
                     onChange={(e) => handlePhoneChange(e.target.value)}
                     className="border-gray-300"
                   />
-                  <p className="text-sm text-gray-500">Needed only to send a payment request by SMS</p>
+                  <p className="text-sm text-gray-500">Needed only to send the customer a payment request</p>
                 </div>
 
                 {/* Product Selection */}

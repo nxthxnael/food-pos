@@ -10,6 +10,7 @@ import { type Backup, mergeById } from "./lib/backup";
 import type { Business } from "./lib/business";
 import { load, newestFirst, save } from "./lib/db";
 import { checkPin, createPin, type Pin } from "./lib/pin";
+import { type PromptKeys, relayUrl } from "./lib/prompt";
 
 export interface Product {
   id: string;
@@ -30,6 +31,8 @@ export interface Transaction {
   total: number;
   status: "Paid" | "Pending" | "Failed";
   mpesaCode?: string;
+  /** Set while a prompt may still be paid. */
+  promptId?: string;
 }
 
 // chromium only, so typescript does not know it
@@ -42,6 +45,7 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem("unlocked") === "true");
   const [business, setBusiness] = useState<Business>();
   const [pin, setPin] = useState<Pin>();
+  const [promptKeys, setPromptKeys] = useState<PromptKeys>();
   const [currentPage, setCurrentPage] = useState<Page>("home");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -57,6 +61,7 @@ export default function App() {
         setProducts(settings.products ?? []);
         setBusiness(settings.business);
         setPin(settings.pin);
+        setPromptKeys(settings.promptKeys);
         setLoading("ready");
       })
       .catch((error) => {
@@ -110,6 +115,11 @@ export default function App() {
     unlock();
     // asks the browser not to clear the records when space runs low
     navigator.storage?.persist?.();
+  };
+
+  const savePromptKeys = async (keys?: PromptKeys) => {
+    await save([], { promptKeys: keys });
+    setPromptKeys(keys);
   };
 
   const addToCart = (product: Product, quantity: number) => {
@@ -187,6 +197,8 @@ export default function App() {
     return <UnlockPage businessName={business.name} onUnlock={handleUnlock} />;
   }
 
+  const usableKeys = relayUrl ? promptKeys : undefined;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header
@@ -213,6 +225,7 @@ export default function App() {
           phoneNumber={phoneNumber}
           business={business}
           transactions={transactions}
+          promptKeys={usableKeys}
           navigateTo={navigateTo}
           saveSale={saveSale}
           clearCart={clearCart}
@@ -221,6 +234,8 @@ export default function App() {
       {currentPage === "transactions" && (
         <TransactionsPage
           transactions={transactions}
+          business={business}
+          promptKeys={usableKeys}
           saveSale={saveSale}
         />
       )}
@@ -231,6 +246,8 @@ export default function App() {
           transactions={transactions}
           business={business}
           saveBusiness={saveBusiness}
+          promptKeys={promptKeys}
+          savePromptKeys={savePromptKeys}
           restore={restore}
         />
       )}

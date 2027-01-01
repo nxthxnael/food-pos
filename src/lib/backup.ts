@@ -20,6 +20,7 @@ const isSale = (s: Transaction) =>
   !Number.isNaN(Date.parse(s.date)) &&
   typeof s.phoneNumber === "string" &&
   ["string", "undefined"].includes(typeof s.mpesaCode) &&
+  ["string", "undefined"].includes(typeof s.promptId) &&
   isAmount(s.total) &&
   ["Paid", "Pending", "Failed"].includes(s.status) &&
   Array.isArray(s.items) &&
