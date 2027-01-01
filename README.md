@@ -1,9 +1,22 @@
+# Food POS
 
-  # Popcorn Delights Website Design
+A point of sale for small food businesses in Kenya that runs in the browser.
 
-  ## Running the code
+## Develop
 
-  Run `npm i` to install the dependencies.
+Needs Node 22.18 or newer.
 
-  Run `npm run dev` to start the development server.
-  
+```bash
+npm install
+npm run dev
+```
+
+## Check
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+The production files go to `build/`.
