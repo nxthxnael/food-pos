@@ -65,5 +65,6 @@
     "typecheck": "tsc",
     "test": "node --test \"src/**/*.test.ts\"",
     "preview": "vite preview"
-  }
+  },
+  "type": "module"
 }
