@@ -11,7 +11,7 @@ test("keeps commas, quotes and line breaks inside one cell", () => {
 
 test("disarms formulas but leaves phone numbers alone", () => {
   assert.equal(
-    toCsv([["=1+1", "@x", "-1+cmd", "+254712345678"]]),
-    `"'=1+1","'@x","'-1+cmd","+254712345678"`,
+    toCsv([["=1+1", "@x", "-1+cmd", " \t=1+1", "+254712345678"]]),
+    `"'=1+1","'@x","'-1+cmd","' \t=1+1","+254712345678"`,
   );
 });
