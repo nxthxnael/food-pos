@@ -16,6 +16,9 @@ interface TransactionsPageProps {
   onLogout: () => void;
 }
 
+// en-CA formats as yyyy-mm-dd, the same as a date input
+const localDay = (date: string | Date) => new Date(date).toLocaleDateString('en-CA');
+
 export function TransactionsPage({ transactions, navigateTo, onLogout }: TransactionsPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -31,7 +34,7 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
 
     const matchesStatus = statusFilter === 'all' || transaction.status === statusFilter;
 
-    const matchesDate = !dateFilter || transaction.date.startsWith(dateFilter);
+    const matchesDate = !dateFilter || localDay(transaction.date) === dateFilter;
 
     return matchesSearch && matchesStatus && matchesDate;
   });
@@ -53,7 +56,7 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `transactions-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `transactions-${localDay(new Date())}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
