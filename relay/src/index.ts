@@ -36,6 +36,7 @@ async function sendPush(r: PushRequest, callbackUrl: string, daraja: string) {
       headers: { Authorization: `Basic ${btoa(`${r.consumerKey}:${r.consumerSecret}`)}` },
       signal: AbortSignal.timeout(15_000),
     });
+    if (response.status >= 500) throw new Error("Daraja is down");
     if (response.ok) token = (await response.json<{ access_token?: string }>()).access_token;
   } catch {
     return "M-Pesa is not answering. Try again in a moment.";
