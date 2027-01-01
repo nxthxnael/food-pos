@@ -1,0 +1,67 @@
+import type { Product, Transaction } from "../App";
+
+export interface Settings {
+  products: Product[];
+}
+
+let opening: Promise<IDBDatabase> | undefined;
+
+function open() {
+  return (opening ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open("food-pos", 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("sales", { keyPath: "id" });
+      request.result.createObjectStore("settings");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  }));
+}
+
+function done(tx: IDBTransaction) {
+  return new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+/** Saves sales and settings together: either all of it is stored or none. */
+export async function save(sales: Transaction[], settings: Partial<Settings> = {}) {
+  const tx = (await open()).transaction(["sales", "settings"], "readwrite");
+  const finished = done(tx);
+  for (const sale of sales) tx.objectStore("sales").put(sale);
+  for (const [key, value] of Object.entries(settings))
+    tx.objectStore("settings").put(value, key);
+  await finished;
+}
+
+async function read() {
+  const tx = (await open()).transaction(["sales", "settings"]);
+  const finished = done(tx);
+  const sales = tx.objectStore("sales").getAll();
+  const keys = tx.objectStore("settings").getAllKeys();
+  const values = tx.objectStore("settings").getAll();
+  await finished;
+  return {
+    sales: (sales.result as Transaction[]).sort((a, b) => b.date.localeCompare(a.date)),
+    settings: Object.fromEntries(
+      keys.result.map((key, i) => [key, values.result[i]]),
+    ) as Partial<Settings>,
+  };
+}
+
+/** Moves records kept in localStorage by older versions, and removes them only once stored. */
+async function importOldRecords() {
+  const sales = localStorage.getItem("snax_transactions");
+  const products = localStorage.getItem("snax_products");
+  if (!sales && !products) return;
+  await save(JSON.parse(sales ?? "[]"), products ? { products: JSON.parse(products) } : {});
+  localStorage.removeItem("snax_transactions");
+  localStorage.removeItem("snax_products");
+}
+
+export async function load() {
+  // unreadable old records stay in localStorage and must not stop the app from opening
+  await importOldRecords().catch(console.error);
+  return read();
+}

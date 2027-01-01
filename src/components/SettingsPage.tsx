@@ -35,7 +35,7 @@ import type { Product } from "../App";
 
 interface SettingsPageProps {
   products: Product[];
-  updateProducts: (products: Product[]) => void;
+  updateProducts: (products: Product[]) => Promise<void>;
   navigateTo: (page: "home" | "checkout" | "transactions" | "settings") => void;
   onLogout: () => void;
 }
@@ -68,7 +68,7 @@ export function SettingsPage({
     setIsNewProduct(true);
   };
 
-  const handleSaveProduct = () => {
+  const handleSaveProduct = async () => {
     if (!editingProduct) return;
 
     if (!editingProduct.name.trim()) {
@@ -81,16 +81,16 @@ export function SettingsPage({
       return;
     }
 
-    if (isNewProduct) {
-      updateProducts([...products, editingProduct]);
-      setSuccess("Product added successfully!");
-    } else {
-      updateProducts(
-        products.map((p) =>
-          p.id === editingProduct.id ? editingProduct : p,
-        ),
+    try {
+      await updateProducts(
+        isNewProduct
+          ? [...products, editingProduct]
+          : products.map((p) => (p.id === editingProduct.id ? editingProduct : p)),
       );
-      setSuccess("Product updated successfully!");
+      setError("");
+      setSuccess(isNewProduct ? "Product added successfully!" : "Product updated successfully!");
+    } catch {
+      setError("Could not save the product. Check that this device has free space.");
     }
 
     setEditingProduct(null);
@@ -102,11 +102,16 @@ export function SettingsPage({
     setIsDeleteDialogOpen(true);
   };
 
-  const handleDeleteProduct = () => {
+  const handleDeleteProduct = async () => {
     if (!productToDelete) return;
 
-    updateProducts(products.filter((p) => p.id !== productToDelete));
-    setSuccess("Product deleted successfully!");
+    try {
+      await updateProducts(products.filter((p) => p.id !== productToDelete));
+      setError("");
+      setSuccess("Product deleted successfully!");
+    } catch {
+      setError("Could not delete the product. Please try again.");
+    }
     setIsDeleteDialogOpen(false);
     setProductToDelete(null);
     setTimeout(resetMessages, 3000);

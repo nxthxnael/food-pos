@@ -4,6 +4,7 @@ import { HomePage } from "./components/HomePage";
 import { CheckoutPage } from "./components/CheckoutPage";
 import { TransactionsPage } from "./components/TransactionsPage";
 import { SettingsPage } from "./components/SettingsPage";
+import { load, save } from "./lib/db";
 
 export interface Product {
   id: string;
@@ -27,18 +28,6 @@ export interface Transaction {
 
 type Page = "login" | "home" | "checkout" | "transactions" | "settings";
 
-function load<T>(key: string, fallback: T): T {
-  const saved = localStorage.getItem(key);
-  if (!saved) return fallback;
-  try {
-    return JSON.parse(saved);
-  } catch {
-    // keep the unreadable copy, because the next save overwrites this key
-    localStorage.setItem(`${key}_unreadable`, saved);
-    return fallback;
-  }
-}
-
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(
     () => localStorage.getItem("snax_auth") === "true",
@@ -48,24 +37,25 @@ export default function App() {
   );
   const [cart, setCart] = useState<CartItem[]>([]);
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [transactions, setTransactions] = useState<Transaction[]>(() =>
-    load("snax_transactions", []),
-  );
-  const [products, setProducts] = useState<Product[]>(() =>
-    load("snax_products", [
-      { id: "1", name: "Original Roll", price: 25 },
-      { id: "2", name: "Chilli Roll", price: 45 },
-    ]),
-  );
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [products, setProducts] = useState<Product[]>([
+    { id: "1", name: "Original Roll", price: 25 },
+    { id: "2", name: "Chilli Roll", price: 45 },
+  ]);
+  const [loading, setLoading] = useState<"loading" | "ready" | "failed">("loading");
 
-  // Save to localStorage whenever something changes
   useEffect(() => {
-    if (isAuthenticated) {
-      localStorage.setItem("snax_transactions", JSON.stringify(transactions));
-      localStorage.setItem("snax_products", JSON.stringify(products));
-      localStorage.setItem("snax_auth", "true");
-    }
-  }, [transactions, products, isAuthenticated]);
+    load()
+      .then(({ sales, settings }) => {
+        setTransactions(sales);
+        if (settings.products) setProducts(settings.products);
+        setLoading("ready");
+      })
+      .catch((error) => {
+        console.error(error);
+        setLoading("failed");
+      });
+  }, []);
 
   const handleLogin = (username: string, password: string) => {
     // Simple authentication (in production, this would be server-side)
@@ -118,17 +108,29 @@ export default function App() {
     setPhoneNumber("");
   };
 
-  const addTransaction = (transaction: Transaction) => {
-    setTransactions([transaction, ...transactions]);
+  const addTransaction = async (transaction: Transaction) => {
+    await save([transaction]);
+    setTransactions((current) => [transaction, ...current]);
   };
 
-  const updateProducts = (newProducts: Product[]) => {
+  const updateProducts = async (newProducts: Product[]) => {
+    await save([], { products: newProducts });
     setProducts(newProducts);
   };
 
   const navigateTo = (page: Page) => {
     setCurrentPage(page);
   };
+
+  if (loading !== "ready") {
+    return (
+      <p role="status" className="p-8 text-center text-gray-600">
+        {loading === "loading"
+          ? "Loading your records..."
+          : "This browser is blocking storage, so sales cannot be saved. Leave private browsing or allow site data, then reload."}
+      </p>
+    );
+  }
 
   if (!isAuthenticated) {
     return <LoginPage onLogin={handleLogin} />;
