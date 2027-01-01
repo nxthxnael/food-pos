@@ -6,7 +6,7 @@ import { HomePage } from "./components/HomePage";
 import { CheckoutPage } from "./components/CheckoutPage";
 import { TransactionsPage } from "./components/TransactionsPage";
 import { SettingsPage } from "./components/SettingsPage";
-import { type Backup, mergeById } from "./lib/backup";
+import { type Backup, mergeById, salesToRestore } from "./lib/backup";
 import type { Business } from "./lib/business";
 import { load, newestFirst, save } from "./lib/db";
 import { checkPin, createPin, type Pin } from "./lib/pin";
@@ -165,14 +165,15 @@ export default function App() {
   };
 
   const restore = async (backup: Backup) => {
-    const newProducts = mergeById(products, backup.products);
-    await save(backup.sales, {
+    const newProducts = mergeById(backup.products, products);
+    const newSales = salesToRestore(transactions, backup.sales);
+    await save(newSales, {
       products: newProducts,
       ...(backup.business && { business: backup.business }),
     });
     setProducts(newProducts);
     setBusiness(backup.business ?? business);
-    setTransactions(newestFirst(mergeById(transactions, backup.sales)));
+    setTransactions(newestFirst(mergeById(transactions, newSales)));
   };
 
   const navigateTo = (page: Page) => {

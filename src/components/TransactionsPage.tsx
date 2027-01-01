@@ -92,7 +92,7 @@ export function TransactionsPage({
 
   return (
     <>
-<main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8">
         <Card className="border-2 border-gray-200">
           <CardHeader>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

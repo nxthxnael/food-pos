@@ -87,7 +87,7 @@ export function HomePage({
 
   return (
     <>
-<main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8">
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Form Section */}
           <div className="lg:col-span-2">

@@ -131,7 +131,7 @@ export function SettingsPage({
 
   return (
     <>
-<main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto space-y-6">
           <Tabs defaultValue="business">
             <TabsList className="grid w-full grid-cols-4">

@@ -51,7 +51,15 @@ export function parseBackup(text: string): Backup {
   return { sales, products, business };
 }
 
-/** Adds the restored records to the current ones. The restored copy wins when both have an id. */
-export const mergeById = <T extends { id: string }>(current: T[], restored: T[]) => [
-  ...new Map([...current, ...restored].map((record) => [record.id, record])).values(),
+/** Joins two lists. The newer copy wins when both have an id. */
+export const mergeById = <T extends { id: string }>(older: T[], newer: T[]) => [
+  ...new Map([...older, ...newer].map((record) => [record.id, record])).values(),
 ];
+
+/** The restored sales worth storing: new ones, and ones that were paid on the other device. */
+export function salesToRestore(current: Transaction[], restored: Transaction[]) {
+  const status = new Map(current.map((sale) => [sale.id, sale.status]));
+  return restored.filter(
+    (sale) => !status.has(sale.id) || (sale.status === "Paid" && status.get(sale.id) !== "Paid"),
+  );
+}
