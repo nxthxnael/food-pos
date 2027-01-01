@@ -9,9 +9,9 @@ export function toKenyanPhone(typed: string) {
 
 export const toMpesaCode = (typed: string) => typed.trim().toUpperCase();
 
-/** A recorded payment wins over a late save from a window or prompt with an older copy. */
+/** The first recorded code wins over a late save from another window or a prompt. */
 export const keepPayment = (stored: Transaction | undefined, sale: Transaction) =>
-  stored?.status === "Paid" && stored.mpesaCode && !sale.mpesaCode ? stored : sale;
+  stored?.status === "Paid" && stored.mpesaCode ? stored : sale;
 
 /** Returns what is wrong with the code, or undefined when it can be recorded for this sale. */
 export function checkMpesaCode(code: string, saleId: string, sales: Transaction[]) {

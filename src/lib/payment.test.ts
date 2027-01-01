@@ -11,10 +11,11 @@ test("reads the ways kenyans write a phone number", () => {
     assert.equal(toKenyanPhone(typed), undefined);
 });
 
-test("an older copy never undoes a recorded payment", () => {
+test("a later save never undoes or replaces a recorded payment", () => {
   const paid = { id: "TX1", status: "Paid", mpesaCode: "UA12BC34DE" } as Transaction;
   const pending = { id: "TX1", status: "Pending" } as Transaction;
   assert.equal(keepPayment(paid, pending), paid);
+  assert.equal(keepPayment(paid, { ...paid, mpesaCode: "UB98ZY76XW" }), paid);
   assert.equal(keepPayment(pending, paid), paid);
   assert.equal(keepPayment(undefined, pending), pending);
 });
