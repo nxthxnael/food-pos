@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Header } from "./components/Header";
 import { LoginPage } from "./components/LoginPage";
 import { HomePage } from "./components/HomePage";
 import { CheckoutPage } from "./components/CheckoutPage";
@@ -145,7 +146,8 @@ export default function App() {
   }
 
   return (
-    <>
+    <div className="min-h-screen bg-gray-50">
+      <Header onLogout={handleLogout} navigateTo={navigateTo} currentPage={currentPage} />
       {currentPage === "home" && (
         <HomePage
           products={products}
@@ -155,7 +157,6 @@ export default function App() {
           addToCart={addToCart}
           updateCartItemQuantity={updateCartItemQuantity}
           navigateTo={navigateTo}
-          onLogout={handleLogout}
         />
       )}
       {currentPage === "checkout" && (
@@ -170,8 +171,6 @@ export default function App() {
       {currentPage === "transactions" && (
         <TransactionsPage
           transactions={transactions}
-          navigateTo={navigateTo}
-          onLogout={handleLogout}
         />
       )}
       {currentPage === "settings" && (
@@ -180,10 +179,8 @@ export default function App() {
           updateProducts={updateProducts}
           transactions={transactions}
           restore={restore}
-          navigateTo={navigateTo}
-          onLogout={handleLogout}
         />
       )}
-    </>
+    </div>
   );
 }

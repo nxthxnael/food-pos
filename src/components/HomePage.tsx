@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Plus, Minus, ShoppingCart, ArrowRight, X } from 'lucide-react';
-import { Header } from './Header';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -18,7 +17,6 @@ interface HomePageProps {
   addToCart: (product: Product, quantity: number) => void;
   updateCartItemQuantity: (productId: string, quantity: number) => void;
   navigateTo: (page: 'home' | 'checkout' | 'transactions' | 'settings') => void;
-  onLogout: () => void;
 }
 
 export function HomePage({
@@ -29,7 +27,6 @@ export function HomePage({
   addToCart,
   updateCartItemQuantity,
   navigateTo,
-  onLogout,
 }: HomePageProps) {
   const [selectedProductId, setSelectedProductId] = useState(products[0]?.id || '');
   const [quantity, setQuantity] = useState(1);
@@ -107,10 +104,8 @@ export function HomePage({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header onLogout={onLogout} navigateTo={navigateTo} currentPage="home" />
-
-      <main className="container mx-auto px-4 py-8">
+    <>
+<main className="container mx-auto px-4 py-8">
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Form Section */}
           <div className="lg:col-span-2">
@@ -297,6 +292,6 @@ export function HomePage({
           </div>
         </footer>
       </main>
-    </div>
+    </>
   );
 }

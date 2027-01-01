@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Save, Info, DollarSign, Edit2, Trash2, Plus } from "lucide-react";
-import { Header } from "./Header";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -40,8 +39,6 @@ interface SettingsPageProps {
   updateProducts: (products: Product[]) => Promise<void>;
   transactions: Transaction[];
   restore: (backup: Backup) => Promise<void>;
-  navigateTo: (page: "home" | "checkout" | "transactions" | "settings") => void;
-  onLogout: () => void;
 }
 
 export function SettingsPage({
@@ -49,8 +46,6 @@ export function SettingsPage({
   updateProducts,
   transactions,
   restore,
-  navigateTo,
-  onLogout,
 }: SettingsPageProps) {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
@@ -124,14 +119,8 @@ export function SettingsPage({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header
-        onLogout={onLogout}
-        navigateTo={navigateTo}
-        currentPage="settings"
-      />
-
-      <main className="container mx-auto px-4 py-8">
+    <>
+<main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto space-y-6">
           <Tabs defaultValue="about">
             <TabsList className="grid w-full grid-cols-3">
@@ -468,6 +457,6 @@ export function SettingsPage({
           </Tabs>
         </div>
       </main>
-    </div>
+    </>
   );
 }

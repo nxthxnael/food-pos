@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ArrowLeft, CreditCard, CheckCircle, AlertCircle } from 'lucide-react';
-import { Header } from './Header';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -74,10 +73,8 @@ export function CheckoutPage({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header onLogout={() => navigateTo('home')} navigateTo={navigateTo} currentPage="checkout" />
-
-      <main className="container mx-auto px-4 py-8">
+    <>
+<main className="container mx-auto px-4 py-8">
         <div className="max-w-3xl mx-auto">
           <Button
             onClick={() => navigateTo('home')}
@@ -257,6 +254,6 @@ export function CheckoutPage({
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

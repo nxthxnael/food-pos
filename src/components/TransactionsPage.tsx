@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Search, Download, Calendar, Phone, Filter } from 'lucide-react';
-import { Header } from './Header';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
@@ -13,11 +12,9 @@ import type { Transaction } from '../App';
 
 interface TransactionsPageProps {
   transactions: Transaction[];
-  navigateTo: (page: 'home' | 'checkout' | 'transactions' | 'settings') => void;
-  onLogout: () => void;
 }
 
-export function TransactionsPage({ transactions, navigateTo, onLogout }: TransactionsPageProps) {
+export function TransactionsPage({ transactions }: TransactionsPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState('');
@@ -68,10 +65,8 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header onLogout={onLogout} navigateTo={navigateTo} currentPage="transactions" />
-
-      <main className="container mx-auto px-4 py-8">
+    <>
+<main className="container mx-auto px-4 py-8">
         <Card className="border-2 border-gray-200">
           <CardHeader>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -257,6 +252,6 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
           </CardContent>
         </Card>
       </main>
-    </div>
+    </>
   );
 }
