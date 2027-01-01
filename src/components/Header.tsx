@@ -1,15 +1,17 @@
-import { ShoppingBag, Lock, Menu } from "lucide-react";
+import { ShoppingBag, Download, Lock, Menu } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 
 interface HeaderProps {
   businessName: string;
   onLock: () => void;
+  /** Set only when the browser can install the app now. */
+  onInstall?: () => void;
   navigateTo: (page: "home" | "checkout" | "transactions" | "settings") => void;
   currentPage?: string;
 }
 
-export function Header({ businessName, onLock, navigateTo, currentPage }: HeaderProps) {
+export function Header({ businessName, onLock, onInstall, navigateTo, currentPage }: HeaderProps) {
   const NavLinks = ({ mobile = false }: { mobile?: boolean }) => (
     <div
       className={
@@ -63,6 +65,12 @@ export function Header({ businessName, onLock, navigateTo, currentPage }: Header
           <NavLinks />
 
           <div className="flex items-center space-x-2">
+            {onInstall && (
+              <Button onClick={onInstall} variant="outline" className="border-gray-300">
+                <Download className="w-4 h-4" />
+                Install
+              </Button>
+            )}
             <Button
               onClick={onLock}
               variant="outline"

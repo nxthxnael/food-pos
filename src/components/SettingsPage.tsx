@@ -159,6 +159,11 @@ export function SettingsPage({
                     Your sales, products and business details are stored on this device only. They
                     are never uploaded.
                   </p>
+                  <p>
+                    Install the app to open it from your home screen, with or without internet. Use
+                    the Install button at the top, or your browser menu: "Add to Home Screen" on
+                    iPhone, "Install app" elsewhere.
+                  </p>
                 </CardContent>
               </Card>
             </TabsContent>
