@@ -116,7 +116,9 @@ export function PromptPanel({
             onClick={current.promptId ? () => run(() => waitForAnswer(current)) : send}
           >
             <Smartphone className="w-4 h-4 mr-2" />
-            {current.promptId ? "Check payment again" : "Send M-Pesa prompt"}
+            {current.promptId
+              ? "Check payment again"
+              : `Send ${keys.live ? "M-Pesa" : "TEST"} prompt`}
           </Button>
           {children?.(current)}
         </>

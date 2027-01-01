@@ -183,7 +183,7 @@ export function CheckoutPage({
                   className="w-full bg-green-600 hover:bg-green-700 text-white"
                 >
                   <Smartphone className="w-4 h-4 mr-2" />
-                  Send M-Pesa prompt to {phoneNumber}
+                  Send {promptKeys.live ? 'M-Pesa' : 'TEST'} prompt to {phoneNumber}
                 </Button>
               )}
               {grandTotal > 0 ? (
@@ -221,6 +221,11 @@ export function CheckoutPage({
             )}
             <p className="text-2xl">KSH {saved?.total}</p>
             <p className="text-sm text-gray-500">{saved?.id}</p>
+            {prompting && !promptKeys?.live && (
+              <p role="alert" className="text-red-600">
+                Test mode: no real money is paid. Switch to Live in Settings.
+              </p>
+            )}
           </div>
           {saved?.status === 'Pending' && canPrompt && (
             <PromptPanel
