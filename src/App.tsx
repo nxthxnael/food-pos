@@ -29,6 +29,7 @@ export interface Transaction {
   items: CartItem[];
   total: number;
   status: "Paid" | "Pending" | "Failed";
+  mpesaCode?: string;
 }
 
 type Page = "home" | "checkout" | "transactions" | "settings";
