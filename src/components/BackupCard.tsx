@@ -13,7 +13,7 @@ interface BackupCardProps {
   restore: (backup: Backup) => Promise<void>;
 }
 
-export function BackupCard({ backup, restore }: BackupCardProps) {
+export function RestoreField({ restore }: Pick<BackupCardProps, "restore">) {
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
 
@@ -34,6 +34,24 @@ export function BackupCard({ backup, restore }: BackupCardProps) {
   };
 
   return (
+    <div className="space-y-2">
+      {message && (
+        <Alert variant={failed ? "destructive" : "default"}>
+          <AlertDescription>{message}</AlertDescription>
+        </Alert>
+      )}
+      <Label htmlFor="restore">Restore from a backup file</Label>
+      <Input id="restore" type="file" accept=".json,application/json" onChange={handleRestore} />
+      <p className="text-sm text-gray-500">
+        Restoring adds the saved records to the ones already here, and replaces the business name
+        and payment number. The file holds customer phone numbers, so keep it private.
+      </p>
+    </div>
+  );
+}
+
+export function BackupCard({ backup, restore }: BackupCardProps) {
+  return (
     <Card className="border-2 border-gray-200">
       <CardHeader>
         <CardTitle style={{ color: "#333333" }}>Backup</CardTitle>
@@ -43,11 +61,6 @@ export function BackupCard({ backup, restore }: BackupCardProps) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {message && (
-          <Alert variant={failed ? "destructive" : "default"}>
-            <AlertDescription>{message}</AlertDescription>
-          </Alert>
-        )}
         <Button
           onClick={() =>
             download(
@@ -60,14 +73,7 @@ export function BackupCard({ backup, restore }: BackupCardProps) {
           <Download className="w-4 h-4 mr-2" />
           Download backup
         </Button>
-        <div className="space-y-2">
-          <Label htmlFor="restore">Restore from a backup file</Label>
-          <Input id="restore" type="file" accept=".json,application/json" onChange={handleRestore} />
-          <p className="text-sm text-gray-500">
-            Restoring adds the saved records to the ones already here. The file holds customer
-            phone numbers, so keep it private.
-          </p>
-        </div>
+        <RestoreField restore={restore} />
       </CardContent>
     </Card>
   );

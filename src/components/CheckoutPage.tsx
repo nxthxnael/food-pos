@@ -12,6 +12,7 @@ import type { CartItem, Transaction } from '../App';
 interface CheckoutPageProps {
   cart: CartItem[];
   phoneNumber: string;
+  vatPercent: number;
   navigateTo: (page: 'home' | 'checkout' | 'transactions' | 'settings') => void;
   addTransaction: (transaction: Transaction) => Promise<void>;
   clearCart: () => void;
@@ -20,6 +21,7 @@ interface CheckoutPageProps {
 export function CheckoutPage({
   cart,
   phoneNumber,
+  vatPercent,
   navigateTo,
   addTransaction,
   clearCart,
@@ -29,7 +31,7 @@ export function CheckoutPage({
   const [paymentStatus, setPaymentStatus] = useState<'processing' | 'success' | 'failed'>('processing');
   const [transactionId, setTransactionId] = useState('');
 
-  const { subtotal, discount: discountAmount, tax, total: grandTotal } = calculateTotals(cart, discount, 16);
+  const { subtotal, discount: discountAmount, tax, total: grandTotal } = calculateTotals(cart, discount, vatPercent);
 
   const handleInitiatePayment = () => {
     setShowPaymentModal(true);
@@ -147,10 +149,12 @@ export function CheckoutPage({
                     <span>- KSH {discountAmount.toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex items-center justify-between text-gray-600">
-                  <span>VAT (16%):</span>
-                  <span>KSH {tax.toFixed(2)}</span>
-                </div>
+                {vatPercent > 0 && (
+                  <div className="flex items-center justify-between text-gray-600">
+                    <span>VAT ({vatPercent}%):</span>
+                    <span>KSH {tax.toFixed(2)}</span>
+                  </div>
+                )}
                 <Separator />
                 <div className="flex items-center justify-between text-xl">
                   <span>Grand Total:</span>

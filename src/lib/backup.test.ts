@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Transaction } from "../App";
+import type { Business } from "./business.ts";
 import { createBackup, mergeById, parseBackup } from "./backup.ts";
 
 const product = { id: "1", name: "Roll", price: 25 };
+const business: Business = {
+  name: "Mama Mboga",
+  method: "till",
+  number: "123456",
+  account: "",
+  vatPercent: 0,
+};
 const sale: Transaction = {
   id: "TX1",
   date: "2027-01-01T10:00:00.000Z",
@@ -14,7 +22,7 @@ const sale: Transaction = {
 };
 
 test("restores what it backed up", () => {
-  const backup = { sales: [sale], products: [product] };
+  const backup = { sales: [sale], products: [product], business };
   assert.deepEqual(parseBackup(createBackup(backup)), backup);
 });
 
@@ -31,6 +39,8 @@ test("rejects files that would break the records", () => {
   ] as Transaction[];
   for (const bad of broken)
     assert.throws(() => parseBackup(createBackup({ sales: [bad], products: [] })), /damaged/);
+  const badTill = { sales: [], products: [], business: { ...business, number: "12" } };
+  assert.throws(() => parseBackup(createBackup(badTill)), /damaged/);
 });
 
 test("merging keeps newer records that the backup does not have", () => {

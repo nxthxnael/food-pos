@@ -138,6 +138,14 @@ export function HomePage({
                 {/* Product Selection */}
                 <div className="space-y-3">
                   <Label>Select Product</Label>
+                  {products.length === 0 && (
+                    <p className="text-sm text-gray-500">
+                      No products yet.{' '}
+                      <button type="button" className="underline" onClick={() => navigateTo('settings')}>
+                        Add your first product in Settings
+                      </button>
+                    </p>
+                  )}
                   <RadioGroup value={selectedProductId} onValueChange={setSelectedProductId}>
                     {products.map((product) => (
                       <div key={product.id} className="flex items-center space-x-2 p-4 border-2 border-gray-200 rounded-lg hover:border-[#FFD700] transition-colors">

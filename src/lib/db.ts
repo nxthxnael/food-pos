@@ -1,7 +1,11 @@
 import type { Product, Transaction } from "../App";
+import type { Business } from "./business";
+import type { Pin } from "./pin";
 
 export interface Settings {
   products: Product[];
+  business: Business;
+  pin: Pin;
 }
 
 let opening: Promise<IDBDatabase> | undefined;

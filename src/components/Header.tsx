@@ -1,14 +1,15 @@
-import { ShoppingBag, LogOut, Menu } from "lucide-react";
+import { ShoppingBag, Lock, Menu } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 
 interface HeaderProps {
-  onLogout: () => void;
+  businessName: string;
+  onLock: () => void;
   navigateTo: (page: "home" | "checkout" | "transactions" | "settings") => void;
   currentPage?: string;
 }
 
-export function Header({ onLogout, navigateTo, currentPage }: HeaderProps) {
+export function Header({ businessName, onLock, navigateTo, currentPage }: HeaderProps) {
   const NavLinks = ({ mobile = false }: { mobile?: boolean }) => (
     <div
       className={
@@ -53,9 +54,9 @@ export function Header({ onLogout, navigateTo, currentPage }: HeaderProps) {
             </div>
             <div>
               <h1 className="text-xl" style={{ color: "#333333" }}>
-                Food POS
+                {businessName}
               </h1>
-              <p className="text-sm text-gray-500">Point of Sale System</p>
+              <p className="text-sm text-gray-500">Food POS</p>
             </div>
           </div>
 
@@ -63,12 +64,12 @@ export function Header({ onLogout, navigateTo, currentPage }: HeaderProps) {
 
           <div className="flex items-center space-x-2">
             <Button
-              onClick={onLogout}
+              onClick={onLock}
               variant="outline"
               className="hidden md:flex items-center space-x-2 border-gray-300 hover:border-[#FFD700] hover:text-[#FFD700]"
             >
-              <LogOut className="w-4 h-4" />
-              <span>Logout</span>
+              <Lock className="w-4 h-4" />
+              <span>Lock</span>
             </Button>
 
             <Sheet>
@@ -81,12 +82,12 @@ export function Header({ onLogout, navigateTo, currentPage }: HeaderProps) {
                 <div className="flex flex-col space-y-6 mt-8">
                   <NavLinks mobile />
                   <Button
-                    onClick={onLogout}
+                    onClick={onLock}
                     variant="outline"
                     className="flex items-center justify-center space-x-2 w-full"
                   >
-                    <LogOut className="w-4 h-4" />
-                    <span>Logout</span>
+                    <Lock className="w-4 h-4" />
+                    <span>Lock</span>
                   </Button>
                 </div>
               </SheetContent>
