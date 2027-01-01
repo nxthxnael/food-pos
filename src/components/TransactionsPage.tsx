@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Badge } from './ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { toCsv } from '../lib/csv';
 import type { Transaction } from '../App';
 
 interface TransactionsPageProps {
@@ -36,7 +37,7 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
   });
 
   const handleExportCSV = () => {
-    const csvContent = [
+    const csvContent = toCsv([
       ['Transaction ID', 'Date', 'Phone Number', 'Products', 'Total', 'Status'],
       ...filteredTransactions.map(t => [
         t.id,
@@ -46,9 +47,9 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
         t.total.toFixed(2),
         t.status,
       ])
-    ].map(row => row.join(',')).join('\n');
+    ]);
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv' }); // the mark makes excel read utf-8
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
