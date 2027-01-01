@@ -7,6 +7,7 @@ import { Label } from './ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Separator } from './ui/separator';
+import { calculateTotals } from '../lib/totals';
 import type { CartItem, Transaction } from '../App';
 
 interface CheckoutPageProps {
@@ -29,10 +30,7 @@ export function CheckoutPage({
   const [paymentStatus, setPaymentStatus] = useState<'processing' | 'success' | 'failed'>('processing');
   const [transactionId, setTransactionId] = useState('');
 
-  const subtotal = cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
-  const tax = subtotal * 0.16; // 16% VAT
-  const discountAmount = subtotal * (discount / 100);
-  const grandTotal = subtotal + tax - discountAmount;
+  const { subtotal, discount: discountAmount, tax, total: grandTotal } = calculateTotals(cart, discount, 16);
 
   const handleInitiatePayment = () => {
     setShowPaymentModal(true);
@@ -147,16 +145,16 @@ export function CheckoutPage({
                   <span>Subtotal:</span>
                   <span>KSH {subtotal.toFixed(2)}</span>
                 </div>
-                <div className="flex items-center justify-between text-gray-600">
-                  <span>VAT (16%):</span>
-                  <span>KSH {tax.toFixed(2)}</span>
-                </div>
                 {discount > 0 && (
                   <div className="flex items-center justify-between text-green-600">
                     <span>Discount ({discount}%):</span>
                     <span>- KSH {discountAmount.toFixed(2)}</span>
                   </div>
                 )}
+                <div className="flex items-center justify-between text-gray-600">
+                  <span>VAT (16%):</span>
+                  <span>KSH {tax.toFixed(2)}</span>
+                </div>
                 <Separator />
                 <div className="flex items-center justify-between text-xl">
                   <span>Grand Total:</span>
