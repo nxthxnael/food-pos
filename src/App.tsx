@@ -180,6 +180,14 @@ export default function App() {
     setCurrentPage(page);
   };
 
+  if (!window.isSecureContext) {
+    return (
+      <p role="alert" className="p-8 text-center text-gray-600">
+        Open this app with an https:// address. Browsers block the PIN and offline use without it.
+      </p>
+    );
+  }
+
   if (loading !== "ready") {
     return (
       <p role="status" className="p-8 text-center text-gray-600">

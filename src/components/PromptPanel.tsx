@@ -75,6 +75,7 @@ export function PromptPanel({
       setCurrent(prompted);
       // on a network error the prompt may still have gone out, so ask the relay
       const refusal = await sendPrompt(prompted, business, keys).catch(() => undefined);
+      if (closed.current) return; // the seller may have recorded the payment by hand since
       if (refusal) {
         const unsent = { ...prompted, promptId: undefined };
         await saveSale(unsent);

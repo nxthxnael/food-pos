@@ -92,7 +92,7 @@ export default {
       if (!success) return reply({ error: "Too many requests. Wait a minute." }, 429);
 
       const push = await request.json<PushRequest>().catch(() => null as never);
-      if (!isPushRequest(push)) return reply({ error: "Some payment details are wrong." }, 400);
+      if (!isPushRequest(push)) return reply({ error: "Some payment details are wrong. The most for one prompt is KSH 250,000, and a paybill account can have up to 12 characters." }, 400);
 
       const payment = env.PAYMENTS.getByName(push.id);
       if (await payment.begin()) {
