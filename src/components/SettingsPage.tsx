@@ -30,7 +30,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "./ui/dialog";
 import { v4 as uuidv4 } from "uuid";
 import type { Product } from "../App";
@@ -166,7 +165,7 @@ export function SettingsPage({
                       className="w-5 h-5 mr-2"
                       style={{ color: "#FFD700" }}
                     />
-                    About Popcorn Delights
+                    About Food POS
                   </CardTitle>
                   <CardDescription>
                     Business information and system details
@@ -182,11 +181,11 @@ export function SettingsPage({
                       }}
                     >
                       <h3 className="text-xl mb-2" style={{ color: "#333333" }}>
-                        Welcome to Popcorn Delights POS
+                        Welcome to Food POS
                       </h3>
                       <p className="text-gray-600 leading-relaxed">
                         Your all-in-one point of sale system for managing
-                        popcorn sales. We make it easy to process M-Pesa
+                        food sales. We make it easy to process M-Pesa
                         payments, track transactions, and manage your inventory
                         efficiently.
                       </p>
@@ -202,7 +201,7 @@ export function SettingsPage({
                         <dl className="space-y-2 text-sm">
                           <div className="flex justify-between">
                             <dt className="text-gray-500">Business Name:</dt>
-                            <dd>Popcorn Delights</dd>
+                            <dd>Food POS</dd>
                           </div>
                           <div className="flex justify-between">
                             <dt className="text-gray-500">Location:</dt>
@@ -255,12 +254,12 @@ export function SettingsPage({
                       <p className="text-sm text-blue-700">
                         For technical support or business inquiries, please
                         contact our team. We&apos;re here to help you grow your
-                        popcorn business!
+                        business!
                       </p>
                     </div>
 
                     <div className="text-center text-sm text-gray-500 pt-4">
-                      <p>Popcorn Delights POS v1.0.0</p>
+                      <p>Food POS v1.0.0</p>
                       <p className="mt-1">© 2025 All rights reserved</p>
                     </div>
                   </div>

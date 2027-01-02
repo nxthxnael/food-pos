@@ -52,7 +52,7 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `popcorn-transactions-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `transactions-${new Date().toISOString().split('T')[0]}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
