@@ -16,7 +16,10 @@ type Answer =
   | { status: "failed"; reason: string };
 
 /** Set by whoever publishes the app. Without it the app only records payments by hand. */
-export const relayUrl: string | undefined = import.meta.env?.VITE_RELAY_URL;
+export const relayUrl: string | undefined = import.meta.env?.VITE_RELAY_URL?.replace(
+  /\/+$/,
+  "",
+);
 
 export function checkPromptKeys(keys: PromptKeys) {
   if (!/^\d{5,7}$/.test(keys.shortCode)) return "Enter the short code from Daraja (5 to 7 digits).";
