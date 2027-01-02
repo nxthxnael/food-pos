@@ -61,8 +61,10 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/write-service-worker.ts",
     "typecheck": "tsc",
-    "test": "node --test \"src/**/*.test.ts\""
-  }
+    "test": "node --test \"{src,relay/src}/**/*.test.ts\"",
+    "preview": "vite preview"
+  },
+  "type": "module"
 }

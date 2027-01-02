@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Save, Info, DollarSign, Edit2, Trash2, Plus } from "lucide-react";
-import { Header } from "./Header";
+import { Save, DollarSign, Edit2, Trash2, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -10,10 +9,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from "./ui/card";
 import { Alert, AlertDescription } from "./ui/alert";
-import { Separator } from "./ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import {
   Table,
@@ -32,22 +29,35 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { v4 as uuidv4 } from "uuid";
-import type { Product } from "../App";
+import { BackupCard } from "./BackupCard";
+import { BusinessForm } from "./BusinessForm";
+import { PromptForm } from "./PromptForm";
+import { type PromptKeys, relayUrl } from "../lib/prompt";
+import type { Business } from "../lib/business";
+import type { Backup } from "../lib/backup";
+import type { Product, Transaction } from "../App";
 
 interface SettingsPageProps {
   products: Product[];
-  updateProducts: (products: Product[]) => void;
-  navigateTo: (page: "home" | "checkout" | "transactions" | "settings") => void;
-  onLogout: () => void;
+  updateProducts: (products: Product[]) => Promise<void>;
+  transactions: Transaction[];
+  business: Business;
+  promptKeys?: PromptKeys;
+  savePromptKeys: (keys?: PromptKeys) => Promise<void>;
+  saveBusiness: (business: Business, pin?: string) => Promise<void>;
+  restore: (backup: Backup) => Promise<void>;
 }
 
 export function SettingsPage({
   products,
   updateProducts,
-  navigateTo,
-  onLogout,
+  transactions,
+  business,
+  saveBusiness,
+  promptKeys,
+  savePromptKeys,
+  restore,
 }: SettingsPageProps) {
-  const [editedProducts, setEditedProducts] = useState<Product[]>(products);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -60,34 +70,19 @@ export function SettingsPage({
     setError("");
   };
 
-  const handleProductChange = (
-    id: string,
-    field: keyof Product,
-    value: string | number,
-  ) => {
-    setEditedProducts(
-      editedProducts.map((p) =>
-        p.id === id
-          ? {
-              ...p,
-              [field]: field === "price" ? Math.max(0, Number(value)) : value,
-            }
-          : p,
-      ),
-    );
-  };
-
   const handleEditProduct = (product: Product) => {
+    resetMessages();
     setEditingProduct({ ...product });
     setIsNewProduct(false);
   };
 
   const handleAddProduct = () => {
+    resetMessages();
     setEditingProduct({ id: uuidv4(), name: "", price: 0 });
     setIsNewProduct(true);
   };
 
-  const handleSaveProduct = () => {
+  const handleSaveProduct = async () => {
     if (!editingProduct) return;
 
     if (!editingProduct.name.trim()) {
@@ -100,16 +95,17 @@ export function SettingsPage({
       return;
     }
 
-    if (isNewProduct) {
-      setEditedProducts([...editedProducts, editingProduct]);
-      setSuccess("Product added successfully!");
-    } else {
-      setEditedProducts(
-        editedProducts.map((p) =>
-          p.id === editingProduct.id ? editingProduct : p,
-        ),
+    try {
+      await updateProducts(
+        isNewProduct
+          ? [...products, editingProduct]
+          : products.map((p) => (p.id === editingProduct.id ? editingProduct : p)),
       );
-      setSuccess("Product updated successfully!");
+      setError("");
+      setSuccess(isNewProduct ? "Product added successfully!" : "Product updated successfully!");
+    } catch {
+      setError("Could not save the product. Check that this device has free space.");
+      return;
     }
 
     setEditingProduct(null);
@@ -117,154 +113,76 @@ export function SettingsPage({
   };
 
   const confirmDelete = (productId: string) => {
+    resetMessages();
     setProductToDelete(productId);
     setIsDeleteDialogOpen(true);
   };
 
-  const handleDeleteProduct = () => {
+  const handleDeleteProduct = async () => {
     if (!productToDelete) return;
 
-    setEditedProducts(editedProducts.filter((p) => p.id !== productToDelete));
-    setSuccess("Product deleted successfully!");
+    try {
+      await updateProducts(products.filter((p) => p.id !== productToDelete));
+      setError("");
+      setSuccess("Product deleted successfully!");
+    } catch {
+      setError("Could not delete the product. Please try again.");
+      return;
+    }
     setIsDeleteDialogOpen(false);
     setProductToDelete(null);
     setTimeout(resetMessages, 3000);
   };
 
-  const handleSaveAll = () => {
-    updateProducts(editedProducts);
-    setSuccess("All changes saved successfully!");
-    setTimeout(resetMessages, 3000);
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header
-        onLogout={onLogout}
-        navigateTo={navigateTo}
-        currentPage="settings"
-      />
-
+    <>
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto space-y-6">
-          <Tabs defaultValue="about">
-            <TabsList className="grid w-full grid-cols-2">
+          <Tabs defaultValue="business">
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="business">Business</TabsTrigger>
+              <TabsTrigger value="products">Products</TabsTrigger>
+              <TabsTrigger value="backup">Backup</TabsTrigger>
               <TabsTrigger value="about">About</TabsTrigger>
-              <TabsTrigger value="products">Product Management</TabsTrigger>
             </TabsList>
+
+            <TabsContent value="business" className="space-y-6">
+              <Card className="border-2 border-gray-200">
+                <CardHeader>
+                  <CardTitle style={{ color: "#333333" }}>Business details</CardTitle>
+                  <CardDescription>Where your customers send their payments</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <BusinessForm initial={business} hasPin onSave={saveBusiness} />
+                </CardContent>
+              </Card>
+              {relayUrl && <PromptForm keys={promptKeys} saveKeys={savePromptKeys} />}
+            </TabsContent>
 
             {/* About Tab */}
             <TabsContent value="about">
               <Card className="border-2 border-gray-200">
                 <CardHeader>
-                  <CardTitle
-                    className="flex items-center"
-                    style={{ color: "#333333" }}
-                  >
-                    <Info
-                      className="w-5 h-5 mr-2"
-                      style={{ color: "#FFD700" }}
-                    />
-                    About Food POS
-                  </CardTitle>
-                  <CardDescription>
-                    Business information and system details
-                  </CardDescription>
+                  <CardTitle style={{ color: "#333333" }}>About Food POS</CardTitle>
+                  <CardDescription>A point of sale for small food businesses</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-4">
-                    <div
-                      className="p-6 rounded-lg"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, #FFF9E6 0%, #FFFFFF 100%)",
-                      }}
-                    >
-                      <h3 className="text-xl mb-2" style={{ color: "#333333" }}>
-                        Welcome to Food POS
-                      </h3>
-                      <p className="text-gray-600 leading-relaxed">
-                        Your all-in-one point of sale system for managing
-                        food sales. We make it easy to process M-Pesa
-                        payments, track transactions, and manage your inventory
-                        efficiently.
-                      </p>
-                    </div>
-
-                    <Separator />
-
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div>
-                        <h4 className="mb-3" style={{ color: "#333333" }}>
-                          Business Details
-                        </h4>
-                        <dl className="space-y-2 text-sm">
-                          <div className="flex justify-between">
-                            <dt className="text-gray-500">Business Name:</dt>
-                            <dd>Food POS</dd>
-                          </div>
-                          <div className="flex justify-between">
-                            <dt className="text-gray-500">Location:</dt>
-                            <dd>Kenya</dd>
-                          </div>
-                          <div className="flex justify-between">
-                            <dt className="text-gray-500">Payment Method:</dt>
-                            <dd>M-Pesa</dd>
-                          </div>
-                          <div className="flex justify-between">
-                            <dt className="text-gray-500">Tax Rate:</dt>
-                            <dd>16% VAT</dd>
-                          </div>
-                        </dl>
-                      </div>
-
-                      <div>
-                        <h4 className="mb-3" style={{ color: "#333333" }}>
-                          System Features
-                        </h4>
-                        <ul className="space-y-2 text-sm text-gray-600">
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>Real-time M-Pesa integration</span>
-                          </li>
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>Transaction history & reporting</span>
-                          </li>
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>Flexible pricing management</span>
-                          </li>
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>CSV export for accounting</span>
-                          </li>
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>Mobile-responsive design</span>
-                          </li>
-                        </ul>
-                      </div>
-                    </div>
-
-                    <Separator />
-
-                    <div className="p-4 bg-blue-50 border-2 border-blue-200 rounded-lg">
-                      <h4 className="mb-2 text-blue-900">Support & Contact</h4>
-                      <p className="text-sm text-blue-700">
-                        For technical support or business inquiries, please
-                        contact our team. We&apos;re here to help you grow your
-                        business!
-                      </p>
-                    </div>
-
-                    <div className="text-center text-sm text-gray-500 pt-4">
-                      <p>Food POS v1.0.0</p>
-                      <p className="mt-1">© 2025 All rights reserved</p>
-                    </div>
-                  </div>
+                <CardContent className="space-y-2 text-gray-600">
+                  <p>
+                    Your sales, products and business details are stored on this device only. If you
+                    turn on M-Pesa prompts, each prompt sends its phone number, amount and your
+                    Daraja keys to Safaricom.
+                  </p>
+                  <p>
+                    Install the app to open it from your home screen, with or without internet. Use
+                    the Install button at the top, or your browser menu: "Add to Home Screen" on
+                    iPhone, "Install app" elsewhere.
+                  </p>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="backup">
+              <BackupCard backup={{ sales: transactions, products, business }} restore={restore} />
             </TabsContent>
 
             {/* Product Management Tab */}
@@ -314,7 +232,7 @@ export function SettingsPage({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {editedProducts.map((product) => (
+                        {products.map((product) => (
                           <TableRow key={product.id}>
                             <TableCell className="font-medium">
                               {product.name}
@@ -343,7 +261,7 @@ export function SettingsPage({
                             </TableCell>
                           </TableRow>
                         ))}
-                        {editedProducts.length === 0 && (
+                        {products.length === 0 && (
                           <TableRow>
                             <TableCell
                               colSpan={3}
@@ -358,29 +276,6 @@ export function SettingsPage({
                     </Table>
                   </div>
                 </CardContent>
-                <CardFooter className="flex justify-end space-x-2 border-t px-6 py-4">
-                  <Button
-                    variant="outline"
-                    onClick={() => setEditedProducts(products)}
-                    disabled={
-                      JSON.stringify(editedProducts) ===
-                      JSON.stringify(products)
-                    }
-                  >
-                    Discard Changes
-                  </Button>
-                  <Button
-                    onClick={handleSaveAll}
-                    disabled={
-                      JSON.stringify(editedProducts) ===
-                      JSON.stringify(products)
-                    }
-                  >
-                    <Save className="h-4 w-4 mr-2" />
-                    Save Changes
-                  </Button>
-                </CardFooter>
-
                 {/* Add/Edit Product Dialog */}
                 <Dialog
                   open={!!editingProduct}
@@ -435,6 +330,11 @@ export function SettingsPage({
                         />
                       </div>
                     </div>
+                    {error && (
+                      <p role="alert" className="text-sm text-red-600">
+                        {error}
+                      </p>
+                    )}
                     <DialogFooter>
                       <Button
                         variant="outline"
@@ -469,6 +369,11 @@ export function SettingsPage({
                         action cannot be undone.
                       </DialogDescription>
                     </DialogHeader>
+                    {error && (
+                      <p role="alert" className="text-sm text-red-600">
+                        {error}
+                      </p>
+                    )}
                     <DialogFooter>
                       <Button
                         variant="outline"
@@ -487,63 +392,6 @@ export function SettingsPage({
                   </DialogContent>
                 </Dialog>
                 <CardContent>
-                  <div className="space-y-4">
-                    {editedProducts.map((product) => (
-                      <Card
-                        key={product.id}
-                        className="border-2 border-gray-200"
-                      >
-                        <CardContent className="p-6">
-                          <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center">
-                              <Edit2 className="w-5 h-5 mr-2 text-gray-400" />
-                              <h4 className="text-lg">{product.name}</h4>
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor={`price-${product.id}`}>
-                              Price (KSH)
-                            </Label>
-                            <div className="flex items-center space-x-2">
-                              <span className="text-gray-500">KSH</span>
-                              <Input
-                                id={`price-${product.id}`}
-                                type="number"
-                                value={product.price}
-                                onChange={(e) =>
-                                  handleProductChange(
-                                    product.id,
-                                    "price",
-                                    e.target.value,
-                                  )
-                                }
-                                className="border-gray-300"
-                                min={0}
-                                step={0.01}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-
-                  <div className="flex justify-end pt-4">
-                    <Button
-                      onClick={handleSaveAll}
-                      className="text-white"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, #FFD700 0%, #FFA500 100%)",
-                      }}
-                    >
-                      <Save className="w-4 h-4 mr-2" />
-                      Save Changes
-                    </Button>
-                  </div>
-
-                  <Separator />
-
                   <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-lg">
                     <h4 className="mb-2 text-amber-900">Admin Notice</h4>
                     <p className="text-sm text-amber-700">
@@ -557,6 +405,6 @@ export function SettingsPage({
           </Tabs>
         </div>
       </main>
-    </div>
+    </>
   );
 }

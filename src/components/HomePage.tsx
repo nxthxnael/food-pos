@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Plus, Minus, ShoppingCart, ArrowRight, X } from 'lucide-react';
-import { Header } from './Header';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -8,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Badge } from './ui/badge';
 import { Alert, AlertDescription } from './ui/alert';
+import { toKenyanPhone } from '../lib/payment';
 import type { Product, CartItem } from '../App';
 
 interface HomePageProps {
@@ -18,7 +18,6 @@ interface HomePageProps {
   addToCart: (product: Product, quantity: number) => void;
   updateCartItemQuantity: (productId: string, quantity: number) => void;
   navigateTo: (page: 'home' | 'checkout' | 'transactions' | 'settings') => void;
-  onLogout: () => void;
 }
 
 export function HomePage({
@@ -29,7 +28,6 @@ export function HomePage({
   addToCart,
   updateCartItemQuantity,
   navigateTo,
-  onLogout,
 }: HomePageProps) {
   const [selectedProductId, setSelectedProductId] = useState(products[0]?.id || '');
   const [quantity, setQuantity] = useState(1);
@@ -39,12 +37,6 @@ export function HomePage({
   const itemTotal = selectedProduct ? selectedProduct.price * quantity : 0;
   const cartTotal = cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
 
-  const validatePhoneNumber = (phone: string): boolean => {
-    // Kenyan phone number validation: +254 followed by 9 digits
-    const kenyanRegex = /^\+254[17]\d{8}$/;
-    return kenyanRegex.test(phone);
-  };
-
   const handlePhoneChange = (value: string) => {
     setError('');
     setPhoneNumber(value);
@@ -52,16 +44,6 @@ export function HomePage({
 
   const handleAddToCart = () => {
     setError('');
-
-    if (!phoneNumber) {
-      setError('Please enter customer phone number');
-      return;
-    }
-
-    if (!validatePhoneNumber(phoneNumber)) {
-      setError('Invalid phone number. Please use format: +254XXXXXXXXX');
-      return;
-    }
 
     if (!selectedProduct) {
       setError('Please select a product');
@@ -80,13 +62,9 @@ export function HomePage({
   const handleProceedToCheckout = () => {
     setError('');
 
-    if (!phoneNumber) {
-      setError('Please enter customer phone number');
-      return;
-    }
-
-    if (!validatePhoneNumber(phoneNumber)) {
-      setError('Invalid phone number. Please use format: +254XXXXXXXXX');
+    const phone = toKenyanPhone(phoneNumber);
+    if (phoneNumber.trim() && !phone) {
+      setError('Invalid phone number. Use a Kenyan number such as 0712345678, or leave it empty.');
       return;
     }
 
@@ -95,6 +73,7 @@ export function HomePage({
       return;
     }
 
+    setPhoneNumber(phone ?? '');
     navigateTo('checkout');
   };
 
@@ -107,9 +86,7 @@ export function HomePage({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header onLogout={onLogout} navigateTo={navigateTo} currentPage="home" />
-
+    <>
       <main className="container mx-auto px-4 py-8">
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Form Section */}
@@ -128,21 +105,29 @@ export function HomePage({
 
                 {/* Phone Number Input */}
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Customer Phone Number (M-Pesa)</Label>
+                  <Label htmlFor="phone">Customer Phone Number (optional)</Label>
                   <Input
                     id="phone"
                     type="tel"
-                    placeholder="+254712345678"
+                    placeholder="0712345678"
                     value={phoneNumber}
                     onChange={(e) => handlePhoneChange(e.target.value)}
                     className="border-gray-300"
                   />
-                  <p className="text-sm text-gray-500">Format: +254XXXXXXXXX</p>
+                  <p className="text-sm text-gray-500">Needed only to send the customer a payment request</p>
                 </div>
 
                 {/* Product Selection */}
                 <div className="space-y-3">
                   <Label>Select Product</Label>
+                  {products.length === 0 && (
+                    <p className="text-sm text-gray-500">
+                      No products yet.{' '}
+                      <button type="button" className="underline" onClick={() => navigateTo('settings')}>
+                        Add your first product in Settings
+                      </button>
+                    </p>
+                  )}
                   <RadioGroup value={selectedProductId} onValueChange={setSelectedProductId}>
                     {products.map((product) => (
                       <div key={product.id} className="flex items-center space-x-2 p-4 border-2 border-gray-200 rounded-lg hover:border-[#FFD700] transition-colors">
@@ -297,6 +282,6 @@ export function HomePage({
           </div>
         </footer>
       </main>
-    </div>
+    </>
   );
 }

@@ -1,43 +1,60 @@
 import { useState } from 'react';
 import { Search, Download, Calendar, Phone, Filter } from 'lucide-react';
-import { Header } from './Header';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Badge } from './ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
+import { PromptPanel } from './PromptPanel';
+import type { Business } from '../lib/business';
+import type { PromptKeys } from '../lib/prompt';
+import { PaymentForm } from './PaymentForm';
+import { toCsv } from '../lib/csv';
+import { download, localDay } from '../lib/download';
 import type { Transaction } from '../App';
 
 interface TransactionsPageProps {
   transactions: Transaction[];
-  navigateTo: (page: 'home' | 'checkout' | 'transactions' | 'settings') => void;
-  onLogout: () => void;
+  business: Business;
+  promptKeys?: PromptKeys;
+  saveSale: (sale: Transaction) => Promise<void>;
 }
 
-export function TransactionsPage({ transactions, navigateTo, onLogout }: TransactionsPageProps) {
+// older versions marked every sale as paid without asking for a code
+const needsPayment = (sale: Transaction) => sale.status !== 'Paid' || !sale.mpesaCode;
+
+export function TransactionsPage({
+  transactions,
+  business,
+  promptKeys,
+  saveSale,
+}: TransactionsPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [toPay, setToPay] = useState<Transaction>();
   const [dateFilter, setDateFilter] = useState('');
 
   const filteredTransactions = transactions.filter((transaction) => {
     const matchesSearch = 
       transaction.phoneNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
       transaction.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      transaction.mpesaCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       transaction.items.some(item => 
         item.product.name.toLowerCase().includes(searchTerm.toLowerCase())
       );
 
     const matchesStatus = statusFilter === 'all' || transaction.status === statusFilter;
 
-    const matchesDate = !dateFilter || transaction.date.startsWith(dateFilter);
+    const matchesDate = !dateFilter || localDay(transaction.date) === dateFilter;
 
     return matchesSearch && matchesStatus && matchesDate;
   });
 
   const handleExportCSV = () => {
-    const csvContent = [
-      ['Transaction ID', 'Date', 'Phone Number', 'Products', 'Total', 'Status'],
+    const csvContent = toCsv([
+      ['Transaction ID', 'Date', 'Phone Number', 'Products', 'Total', 'Status', 'M-Pesa Code'],
       ...filteredTransactions.map(t => [
         t.id,
         new Date(t.date).toLocaleString(),
@@ -45,18 +62,12 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
         t.items.map(i => `${i.product.name} (${i.quantity})`).join('; '),
         t.total.toFixed(2),
         t.status,
+        t.mpesaCode ?? '',
       ])
-    ].map(row => row.join(',')).join('\n');
+    ]);
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `transactions-${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
+    // the leading mark makes excel read utf-8
+    download(`transactions-${localDay(new Date())}.csv`, 'text/csv', '\uFEFF', csvContent);
   };
 
   const getStatusColor = (status: Transaction['status']) => {
@@ -72,10 +83,18 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
     }
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <Header onLogout={onLogout} navigateTo={navigateTo} currentPage="transactions" />
+  const payByHand = (sale: Transaction) => (
+    <PaymentForm
+      sale={sale}
+      sales={transactions}
+      saveSale={saveSale}
+      unpaid="Failed"
+      onSaved={() => setToPay(undefined)}
+    />
+  );
 
+  return (
+    <>
       <main className="container mx-auto px-4 py-8">
         <Card className="border-2 border-gray-200">
           <CardHeader>
@@ -184,7 +203,7 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
                         <TableCell>
                           <div className="flex items-center">
                             <Phone className="w-3 h-3 mr-2 text-gray-400" />
-                            {transaction.phoneNumber}
+                            {transaction.phoneNumber || 'No phone'}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -199,10 +218,18 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
                         <TableCell style={{ color: '#FFD700' }}>
                           KSH {transaction.total.toFixed(2)}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="space-y-2">
                           <Badge className={getStatusColor(transaction.status)}>
                             {transaction.status}
                           </Badge>
+                          {transaction.mpesaCode && (
+                            <div className="font-mono text-sm">{transaction.mpesaCode}</div>
+                          )}
+                          {needsPayment(transaction) && (
+                            <Button variant="outline" size="sm" onClick={() => setToPay(transaction)}>
+                              Record payment
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))
@@ -237,7 +264,7 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
                         </div>
                         <div className="flex items-center text-gray-600">
                           <Phone className="w-4 h-4 mr-2" />
-                          {transaction.phoneNumber}
+                          {transaction.phoneNumber || 'No phone'}
                         </div>
                       </div>
                       <div className="pt-2 border-t border-gray-200">
@@ -254,6 +281,14 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
                           KSH {transaction.total.toFixed(2)}
                         </span>
                       </div>
+                      {transaction.mpesaCode && (
+                        <p className="font-mono text-sm">{transaction.mpesaCode}</p>
+                      )}
+                      {needsPayment(transaction) && (
+                        <Button variant="outline" size="sm" onClick={() => setToPay(transaction)}>
+                          Record payment
+                        </Button>
+                      )}
                     </CardContent>
                   </Card>
                 ))
@@ -262,6 +297,31 @@ export function TransactionsPage({ transactions, navigateTo, onLogout }: Transac
           </CardContent>
         </Card>
       </main>
-    </div>
+
+      <Dialog open={!!toPay} onOpenChange={() => setToPay(undefined)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Record payment</DialogTitle>
+            <DialogDescription>
+              KSH {toPay?.total} for sale {toPay?.id}
+            </DialogDescription>
+          </DialogHeader>
+          {toPay &&
+            (promptKeys && toPay.phoneNumber && toPay.status !== 'Paid' ? (
+              <PromptPanel
+                sale={toPay}
+                business={business}
+                keys={promptKeys}
+                saveSale={saveSale}
+                onPaid={() => setToPay(undefined)}
+              >
+                {payByHand}
+              </PromptPanel>
+            ) : (
+              payByHand(toPay)
+            ))}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
