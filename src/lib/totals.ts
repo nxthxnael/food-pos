@@ -13,7 +13,7 @@ export function calculateTotals(
   );
   const discount = toCents(subtotal * (discountPercent / 100));
   const tax = toCents((subtotal - discount) * (taxPercent / 100));
-  // M-Pesa only moves whole shillings
-  const total = Math.round(subtotal - discount + tax);
+  // M-Pesa only moves whole shillings. toCents first, because 33.16 - 1.66 is 31.499999999999996
+  const total = Math.round(toCents(subtotal - discount + tax));
   return { subtotal, discount, tax, total };
 }
