@@ -32,6 +32,9 @@ export interface Transaction {
   mpesaCode?: string;
 }
 
+// chromium only, so typescript does not know it
+type InstallPrompt = Event & { prompt: () => Promise<unknown> };
+
 type Page = "home" | "checkout" | "transactions" | "settings";
 
 export default function App() {
@@ -44,6 +47,7 @@ export default function App() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [installPrompt, setInstallPrompt] = useState<InstallPrompt>();
   const [loading, setLoading] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
@@ -60,6 +64,25 @@ export default function App() {
         setLoading("failed");
       });
   }, []);
+
+  useEffect(() => {
+    const keepPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPrompt);
+    };
+    const forgetPrompt = () => setInstallPrompt(undefined);
+    window.addEventListener("beforeinstallprompt", keepPrompt);
+    window.addEventListener("appinstalled", forgetPrompt);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", keepPrompt);
+      window.removeEventListener("appinstalled", forgetPrompt);
+    };
+  }, []);
+
+  const install = async () => {
+    await installPrompt?.prompt();
+    setInstallPrompt(undefined); // the browser allows each prompt to be shown once
+  };
 
   const unlock = () => {
     sessionStorage.setItem("unlocked", "true");
@@ -169,6 +192,7 @@ export default function App() {
       <Header
         businessName={business.name}
         onLock={handleLock}
+        onInstall={installPrompt && install}
         navigateTo={navigateTo}
         currentPage={currentPage}
       />
