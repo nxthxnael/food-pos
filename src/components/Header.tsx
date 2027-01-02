@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ShoppingBag, Download, Lock, Menu } from "lucide-react";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
@@ -12,6 +13,13 @@ interface HeaderProps {
 }
 
 export function Header({ businessName, onLock, onInstall, navigateTo, currentPage }: HeaderProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const openPage: HeaderProps["navigateTo"] = (page) => {
+    setMenuOpen(false);
+    navigateTo(page);
+  };
+
   const NavLinks = ({ mobile = false }: { mobile?: boolean }) => (
     <div
       className={
@@ -21,19 +29,19 @@ export function Header({ businessName, onLock, onInstall, navigateTo, currentPag
       }
     >
       <button
-        onClick={() => navigateTo("home")}
+        onClick={() => openPage("home")}
         className={`transition-colors ${currentPage === "home" ? "text-[#FFD700]" : "text-gray-600 hover:text-[#FFD700]"}`}
       >
         Dashboard
       </button>
       <button
-        onClick={() => navigateTo("transactions")}
+        onClick={() => openPage("transactions")}
         className={`transition-colors ${currentPage === "transactions" ? "text-[#FFD700]" : "text-gray-600 hover:text-[#FFD700]"}`}
       >
         Transactions
       </button>
       <button
-        onClick={() => navigateTo("settings")}
+        onClick={() => openPage("settings")}
         className={`transition-colors ${currentPage === "settings" ? "text-[#FFD700]" : "text-gray-600 hover:text-[#FFD700]"}`}
       >
         Settings
@@ -80,7 +88,7 @@ export function Header({ businessName, onLock, onInstall, navigateTo, currentPag
               <span>Lock</span>
             </Button>
 
-            <Sheet>
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="outline" size="icon" className="md:hidden">
                   <Menu className="w-5 h-5" />
