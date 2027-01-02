@@ -4,7 +4,7 @@ export function download(name: string, type: string, ...parts: string[]) {
   a.href = url;
   a.download = name;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000); // safari reads the file after the click
 }
 
 // en-CA formats as yyyy-mm-dd, the same as a date input

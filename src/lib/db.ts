@@ -1,11 +1,13 @@
 import type { Product, Transaction } from "../App";
 import type { Business } from "./business";
 import type { Pin } from "./pin";
+import type { PromptKeys } from "./prompt";
 
 export interface Settings {
   products: Product[];
   business: Business;
   pin: Pin;
+  promptKeys?: PromptKeys;
 }
 
 let opening: Promise<IDBDatabase> | undefined;

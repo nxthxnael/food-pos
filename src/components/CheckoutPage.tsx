@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { ArrowLeft, CheckCircle, Clock, MessageSquare } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Clock, MessageSquare, Smartphone } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Separator } from './ui/separator';
+import { PromptPanel } from './PromptPanel';
+import type { PromptKeys } from '../lib/prompt';
 import { PaymentForm } from './PaymentForm';
 import type { Business } from '../lib/business';
 import { newSaleId, payTo, smsRequest } from '../lib/payment';
@@ -17,6 +19,7 @@ interface CheckoutPageProps {
   phoneNumber: string;
   business: Business;
   transactions: Transaction[];
+  promptKeys?: PromptKeys;
   navigateTo: (page: 'home' | 'checkout' | 'transactions' | 'settings') => void;
   saveSale: (sale: Transaction) => Promise<void>;
   clearCart: () => void;
@@ -27,6 +30,7 @@ export function CheckoutPage({
   phoneNumber,
   business,
   transactions,
+  promptKeys,
   navigateTo,
   saveSale,
   clearCart,
@@ -34,9 +38,31 @@ export function CheckoutPage({
   const [discount, setDiscount] = useState(0);
   // one id per checkout, so pressing a button twice cannot record the sale twice
   const [saleId] = useState(newSaleId);
+  const [prompting, setPrompting] = useState(false);
+  const [error, setError] = useState('');
   const [saved, setSaved] = useState<Transaction>();
 
   const { subtotal, discount: discountAmount, tax, total: grandTotal } = calculateTotals(cart, discount, business.vatPercent);
+
+  const sale: Transaction = {
+    id: saleId,
+    date: new Date().toISOString(),
+    phoneNumber,
+    items: cart,
+    total: grandTotal,
+    status: 'Pending',
+  };
+  const canPrompt = promptKeys && phoneNumber;
+
+  const startPrompt = async () => {
+    try {
+      await saveSale(sale);
+      setPrompting(true);
+      setSaved(sale);
+    } catch {
+      setError('Could not save this sale. Free some space on this device, then try again.');
+    }
+  };
 
   const finish = (page: 'home' | 'transactions') => {
     clearCart();
@@ -45,7 +71,7 @@ export function CheckoutPage({
 
   return (
     <>
-<main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8">
         <div className="max-w-3xl mx-auto">
           <Button
             onClick={() => navigateTo('home')}
@@ -146,16 +172,23 @@ export function CheckoutPage({
                   </Button>
                 )}
               </div>
+              {error && (
+                <p role="alert" className="text-center text-red-600">
+                  {error}
+                </p>
+              )}
+              {canPrompt && grandTotal > 0 && (
+                <Button
+                  onClick={startPrompt}
+                  className="w-full bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <Smartphone className="w-4 h-4 mr-2" />
+                  Send {promptKeys.live ? 'M-Pesa' : 'TEST'} prompt to {phoneNumber}
+                </Button>
+              )}
               {grandTotal > 0 ? (
                 <PaymentForm
-                  sale={{
-                    id: saleId,
-                    date: new Date().toISOString(),
-                    phoneNumber,
-                    items: cart,
-                    total: grandTotal,
-                    status: 'Pending',
-                  }}
+                  sale={sale}
                   sales={transactions}
                   saveSale={saveSale}
                   unpaid="Pending"
@@ -177,7 +210,7 @@ export function CheckoutPage({
             <DialogDescription>
               {saved?.status === 'Paid'
                 ? `M-Pesa code ${saved.mpesaCode}`
-                : 'Add the M-Pesa code later from Transactions.'}
+                : 'You can close this and finish the payment later from Transactions.'}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center py-8">
@@ -188,7 +221,22 @@ export function CheckoutPage({
             )}
             <p className="text-2xl">KSH {saved?.total}</p>
             <p className="text-sm text-gray-500">{saved?.id}</p>
+            {prompting && !promptKeys?.live && (
+              <p role="alert" className="text-red-600">
+                Test mode: no real money is paid. Switch to Live in Settings.
+              </p>
+            )}
           </div>
+          {saved?.status === 'Pending' && canPrompt && (
+            <PromptPanel
+              sale={saved}
+              business={business}
+              keys={promptKeys}
+              saveSale={saveSale}
+              onPaid={setSaved}
+              startNow={prompting}
+            />
+          )}
           <div className="flex flex-col gap-2">
             <Button
               onClick={() => finish('home')}

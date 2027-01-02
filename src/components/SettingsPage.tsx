@@ -31,6 +31,8 @@ import {
 import { v4 as uuidv4 } from "uuid";
 import { BackupCard } from "./BackupCard";
 import { BusinessForm } from "./BusinessForm";
+import { PromptForm } from "./PromptForm";
+import { type PromptKeys, relayUrl } from "../lib/prompt";
 import type { Business } from "../lib/business";
 import type { Backup } from "../lib/backup";
 import type { Product, Transaction } from "../App";
@@ -40,6 +42,8 @@ interface SettingsPageProps {
   updateProducts: (products: Product[]) => Promise<void>;
   transactions: Transaction[];
   business: Business;
+  promptKeys?: PromptKeys;
+  savePromptKeys: (keys?: PromptKeys) => Promise<void>;
   saveBusiness: (business: Business, pin?: string) => Promise<void>;
   restore: (backup: Backup) => Promise<void>;
 }
@@ -50,6 +54,8 @@ export function SettingsPage({
   transactions,
   business,
   saveBusiness,
+  promptKeys,
+  savePromptKeys,
   restore,
 }: SettingsPageProps) {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -125,7 +131,7 @@ export function SettingsPage({
 
   return (
     <>
-<main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto space-y-6">
           <Tabs defaultValue="business">
             <TabsList className="grid w-full grid-cols-4">
@@ -135,7 +141,7 @@ export function SettingsPage({
               <TabsTrigger value="about">About</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="business">
+            <TabsContent value="business" className="space-y-6">
               <Card className="border-2 border-gray-200">
                 <CardHeader>
                   <CardTitle style={{ color: "#333333" }}>Business details</CardTitle>
@@ -145,6 +151,7 @@ export function SettingsPage({
                   <BusinessForm initial={business} hasPin onSave={saveBusiness} />
                 </CardContent>
               </Card>
+              {relayUrl && <PromptForm keys={promptKeys} saveKeys={savePromptKeys} />}
             </TabsContent>
 
             {/* About Tab */}
@@ -156,8 +163,9 @@ export function SettingsPage({
                 </CardHeader>
                 <CardContent className="space-y-2 text-gray-600">
                   <p>
-                    Your sales, products and business details are stored on this device only. They
-                    are never uploaded.
+                    Your sales, products and business details are stored on this device only. If you
+                    turn on M-Pesa prompts, each prompt sends its phone number, amount and your
+                    Daraja keys to Safaricom.
                   </p>
                   <p>
                     Install the app to open it from your home screen, with or without internet. Use

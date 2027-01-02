@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Transaction } from "../App";
 import type { Business } from "./business.ts";
-import { createBackup, mergeById, parseBackup } from "./backup.ts";
+import { createBackup, mergeById, parseBackup, salesToRestore } from "./backup.ts";
 
 const product = { id: "1", name: "Roll", price: 25 };
 const business: Business = {
@@ -43,7 +43,14 @@ test("rejects files that would break the records", () => {
   assert.throws(() => parseBackup(createBackup(badTill)), /damaged/);
 });
 
-test("merging keeps newer records that the backup does not have", () => {
+test("an old backup never undoes a payment", () => {
+  const pending: Transaction = { ...sale, status: "Pending" };
+  assert.deepEqual(salesToRestore([sale], [pending]), []);
+  assert.deepEqual(salesToRestore([pending], [sale]), [sale]);
+  assert.deepEqual(salesToRestore([], [pending]), [pending]);
+});
+
+test("merging keeps every record once", () => {
   const merged = mergeById([sale, { ...sale, id: "TX2" }], [{ ...sale, total: 60 }]);
   assert.deepEqual(merged.map((s) => [s.id, s.total]), [["TX1", 60], ["TX2", 50]]);
 });

@@ -6,10 +6,11 @@ import { HomePage } from "./components/HomePage";
 import { CheckoutPage } from "./components/CheckoutPage";
 import { TransactionsPage } from "./components/TransactionsPage";
 import { SettingsPage } from "./components/SettingsPage";
-import { type Backup, mergeById } from "./lib/backup";
+import { type Backup, mergeById, salesToRestore } from "./lib/backup";
 import type { Business } from "./lib/business";
 import { load, newestFirst, save } from "./lib/db";
 import { checkPin, createPin, type Pin } from "./lib/pin";
+import { type PromptKeys, relayUrl } from "./lib/prompt";
 
 export interface Product {
   id: string;
@@ -30,6 +31,8 @@ export interface Transaction {
   total: number;
   status: "Paid" | "Pending" | "Failed";
   mpesaCode?: string;
+  /** Set while a prompt may still be paid. */
+  promptId?: string;
 }
 
 // chromium only, so typescript does not know it
@@ -42,6 +45,7 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem("unlocked") === "true");
   const [business, setBusiness] = useState<Business>();
   const [pin, setPin] = useState<Pin>();
+  const [promptKeys, setPromptKeys] = useState<PromptKeys>();
   const [currentPage, setCurrentPage] = useState<Page>("home");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -57,6 +61,7 @@ export default function App() {
         setProducts(settings.products ?? []);
         setBusiness(settings.business);
         setPin(settings.pin);
+        setPromptKeys(settings.promptKeys);
         setLoading("ready");
       })
       .catch((error) => {
@@ -112,6 +117,11 @@ export default function App() {
     navigator.storage?.persist?.();
   };
 
+  const savePromptKeys = async (keys?: PromptKeys) => {
+    await save([], { promptKeys: keys });
+    setPromptKeys(keys);
+  };
+
   const addToCart = (product: Product, quantity: number) => {
     const existingItem = cart.find((item) => item.product.id === product.id);
     if (existingItem) {
@@ -155,19 +165,28 @@ export default function App() {
   };
 
   const restore = async (backup: Backup) => {
-    const newProducts = mergeById(products, backup.products);
-    await save(backup.sales, {
+    const newProducts = mergeById(backup.products, products);
+    const newSales = salesToRestore(transactions, backup.sales);
+    await save(newSales, {
       products: newProducts,
       ...(backup.business && { business: backup.business }),
     });
     setProducts(newProducts);
     setBusiness(backup.business ?? business);
-    setTransactions(newestFirst(mergeById(transactions, backup.sales)));
+    setTransactions(newestFirst(mergeById(transactions, newSales)));
   };
 
   const navigateTo = (page: Page) => {
     setCurrentPage(page);
   };
+
+  if (!window.isSecureContext) {
+    return (
+      <p role="alert" className="p-8 text-center text-gray-600">
+        Open this app with an https:// address. Browsers block the PIN and offline use without it.
+      </p>
+    );
+  }
 
   if (loading !== "ready") {
     return (
@@ -186,6 +205,8 @@ export default function App() {
   if (!unlocked) {
     return <UnlockPage businessName={business.name} onUnlock={handleUnlock} />;
   }
+
+  const usableKeys = relayUrl ? promptKeys : undefined;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -213,6 +234,7 @@ export default function App() {
           phoneNumber={phoneNumber}
           business={business}
           transactions={transactions}
+          promptKeys={usableKeys}
           navigateTo={navigateTo}
           saveSale={saveSale}
           clearCart={clearCart}
@@ -221,6 +243,8 @@ export default function App() {
       {currentPage === "transactions" && (
         <TransactionsPage
           transactions={transactions}
+          business={business}
+          promptKeys={usableKeys}
           saveSale={saveSale}
         />
       )}
@@ -231,6 +255,8 @@ export default function App() {
           transactions={transactions}
           business={business}
           saveBusiness={saveBusiness}
+          promptKeys={promptKeys}
+          savePromptKeys={savePromptKeys}
           restore={restore}
         />
       )}
