@@ -51,6 +51,9 @@ test("an old backup never undoes a payment", () => {
   assert.deepEqual(salesToRestore([sale], [pending]), []);
   assert.deepEqual(salesToRestore([pending], [sale]), [sale]);
   assert.deepEqual(salesToRestore([], [pending]), [pending]);
+  const coded: Transaction = { ...sale, mpesaCode: "UA12BC34DE" };
+  assert.deepEqual(salesToRestore([sale], [coded]), [coded]);
+  assert.deepEqual(salesToRestore([coded], [sale]), []);
 });
 
 test("merging keeps every record once", () => {

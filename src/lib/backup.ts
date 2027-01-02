@@ -62,10 +62,12 @@ export const mergeById = <T extends { id: string }>(older: T[], newer: T[]) => [
   ...new Map([...older, ...newer].map((record) => [record.id, record])).values(),
 ];
 
-/** The restored sales worth storing: new ones, and ones that were paid on the other device. */
+/** The restored sales worth storing: new ones, and ones paid or given their code on the other device. */
 export function salesToRestore(current: Transaction[], restored: Transaction[]) {
-  const status = new Map(current.map((sale) => [sale.id, sale.status]));
-  return restored.filter(
-    (sale) => !status.has(sale.id) || (sale.status === "Paid" && status.get(sale.id) !== "Paid"),
-  );
+  const stored = new Map(current.map((sale) => [sale.id, sale]));
+  return restored.filter((sale) => {
+    const here = stored.get(sale.id);
+    if (!here) return true;
+    return sale.status === "Paid" && (here.status !== "Paid" || (!!sale.mpesaCode && !here.mpesaCode));
+  });
 }
