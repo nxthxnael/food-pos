@@ -10,7 +10,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from "./ui/card";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Separator } from "./ui/separator";
@@ -47,7 +46,6 @@ export function SettingsPage({
   navigateTo,
   onLogout,
 }: SettingsPageProps) {
-  const [editedProducts, setEditedProducts] = useState<Product[]>(products);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -58,23 +56,6 @@ export function SettingsPage({
   const resetMessages = () => {
     setSuccess("");
     setError("");
-  };
-
-  const handleProductChange = (
-    id: string,
-    field: keyof Product,
-    value: string | number,
-  ) => {
-    setEditedProducts(
-      editedProducts.map((p) =>
-        p.id === id
-          ? {
-              ...p,
-              [field]: field === "price" ? Math.max(0, Number(value)) : value,
-            }
-          : p,
-      ),
-    );
   };
 
   const handleEditProduct = (product: Product) => {
@@ -101,11 +82,11 @@ export function SettingsPage({
     }
 
     if (isNewProduct) {
-      setEditedProducts([...editedProducts, editingProduct]);
+      updateProducts([...products, editingProduct]);
       setSuccess("Product added successfully!");
     } else {
-      setEditedProducts(
-        editedProducts.map((p) =>
+      updateProducts(
+        products.map((p) =>
           p.id === editingProduct.id ? editingProduct : p,
         ),
       );
@@ -124,16 +105,10 @@ export function SettingsPage({
   const handleDeleteProduct = () => {
     if (!productToDelete) return;
 
-    setEditedProducts(editedProducts.filter((p) => p.id !== productToDelete));
+    updateProducts(products.filter((p) => p.id !== productToDelete));
     setSuccess("Product deleted successfully!");
     setIsDeleteDialogOpen(false);
     setProductToDelete(null);
-    setTimeout(resetMessages, 3000);
-  };
-
-  const handleSaveAll = () => {
-    updateProducts(editedProducts);
-    setSuccess("All changes saved successfully!");
     setTimeout(resetMessages, 3000);
   };
 
@@ -314,7 +289,7 @@ export function SettingsPage({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {editedProducts.map((product) => (
+                        {products.map((product) => (
                           <TableRow key={product.id}>
                             <TableCell className="font-medium">
                               {product.name}
@@ -343,7 +318,7 @@ export function SettingsPage({
                             </TableCell>
                           </TableRow>
                         ))}
-                        {editedProducts.length === 0 && (
+                        {products.length === 0 && (
                           <TableRow>
                             <TableCell
                               colSpan={3}
@@ -358,29 +333,6 @@ export function SettingsPage({
                     </Table>
                   </div>
                 </CardContent>
-                <CardFooter className="flex justify-end space-x-2 border-t px-6 py-4">
-                  <Button
-                    variant="outline"
-                    onClick={() => setEditedProducts(products)}
-                    disabled={
-                      JSON.stringify(editedProducts) ===
-                      JSON.stringify(products)
-                    }
-                  >
-                    Discard Changes
-                  </Button>
-                  <Button
-                    onClick={handleSaveAll}
-                    disabled={
-                      JSON.stringify(editedProducts) ===
-                      JSON.stringify(products)
-                    }
-                  >
-                    <Save className="h-4 w-4 mr-2" />
-                    Save Changes
-                  </Button>
-                </CardFooter>
-
                 {/* Add/Edit Product Dialog */}
                 <Dialog
                   open={!!editingProduct}
@@ -487,63 +439,6 @@ export function SettingsPage({
                   </DialogContent>
                 </Dialog>
                 <CardContent>
-                  <div className="space-y-4">
-                    {editedProducts.map((product) => (
-                      <Card
-                        key={product.id}
-                        className="border-2 border-gray-200"
-                      >
-                        <CardContent className="p-6">
-                          <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center">
-                              <Edit2 className="w-5 h-5 mr-2 text-gray-400" />
-                              <h4 className="text-lg">{product.name}</h4>
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor={`price-${product.id}`}>
-                              Price (KSH)
-                            </Label>
-                            <div className="flex items-center space-x-2">
-                              <span className="text-gray-500">KSH</span>
-                              <Input
-                                id={`price-${product.id}`}
-                                type="number"
-                                value={product.price}
-                                onChange={(e) =>
-                                  handleProductChange(
-                                    product.id,
-                                    "price",
-                                    e.target.value,
-                                  )
-                                }
-                                className="border-gray-300"
-                                min={0}
-                                step={0.01}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-
-                  <div className="flex justify-end pt-4">
-                    <Button
-                      onClick={handleSaveAll}
-                      className="text-white"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, #FFD700 0%, #FFA500 100%)",
-                      }}
-                    >
-                      <Save className="w-4 h-4 mr-2" />
-                      Save Changes
-                    </Button>
-                  </div>
-
-                  <Separator />
-
                   <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-lg">
                     <h4 className="mb-2 text-amber-900">Admin Notice</h4>
                     <p className="text-sm text-amber-700">
