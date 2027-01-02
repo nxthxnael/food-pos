@@ -25,5 +25,6 @@ test("prompt keys must be complete", () => {
   const keys = { live: false, shortCode: "174379", consumerKey: "k", consumerSecret: "s", passkey: "p" };
   assert.equal(checkPromptKeys(keys), undefined);
   assert.match(checkPromptKeys({ ...keys, passkey: "" })!, /passkey/);
+  assert.match(checkPromptKeys({ ...keys, passkey: "ab\u200bcd" })!, /hidden/);
   assert.match(checkPromptKeys({ ...keys, shortCode: "1" })!, /short code/);
 });
