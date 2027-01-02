@@ -14,7 +14,7 @@ interface CheckoutPageProps {
   cart: CartItem[];
   phoneNumber: string;
   navigateTo: (page: 'home' | 'checkout' | 'transactions' | 'settings') => void;
-  addTransaction: (transaction: Transaction) => void;
+  addTransaction: (transaction: Transaction) => Promise<void>;
   clearCart: () => void;
 }
 
@@ -37,15 +37,13 @@ export function CheckoutPage({
     setPaymentStatus('processing');
 
     // Simulate M-Pesa STK push
-    setTimeout(() => {
+    setTimeout(async () => {
       // Randomly succeed or fail for demo purposes (90% success rate)
       const success = Math.random() > 0.1;
       
       if (success) {
         const txId = `TX${Date.now()}${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
         setTransactionId(txId);
-        setPaymentStatus('success');
-
         // Create transaction record
         const transaction: Transaction = {
           id: txId,
@@ -55,7 +53,8 @@ export function CheckoutPage({
           total: grandTotal,
           status: 'Paid',
         };
-        addTransaction(transaction);
+        await addTransaction(transaction);
+        setPaymentStatus('success');
       } else {
         setPaymentStatus('failed');
       }

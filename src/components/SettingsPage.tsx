@@ -31,11 +31,15 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { v4 as uuidv4 } from "uuid";
-import type { Product } from "../App";
+import { BackupCard } from "./BackupCard";
+import type { Backup } from "../lib/backup";
+import type { Product, Transaction } from "../App";
 
 interface SettingsPageProps {
   products: Product[];
-  updateProducts: (products: Product[]) => void;
+  updateProducts: (products: Product[]) => Promise<void>;
+  transactions: Transaction[];
+  restore: (backup: Backup) => Promise<void>;
   navigateTo: (page: "home" | "checkout" | "transactions" | "settings") => void;
   onLogout: () => void;
 }
@@ -43,6 +47,8 @@ interface SettingsPageProps {
 export function SettingsPage({
   products,
   updateProducts,
+  transactions,
+  restore,
   navigateTo,
   onLogout,
 }: SettingsPageProps) {
@@ -68,7 +74,7 @@ export function SettingsPage({
     setIsNewProduct(true);
   };
 
-  const handleSaveProduct = () => {
+  const handleSaveProduct = async () => {
     if (!editingProduct) return;
 
     if (!editingProduct.name.trim()) {
@@ -81,16 +87,16 @@ export function SettingsPage({
       return;
     }
 
-    if (isNewProduct) {
-      updateProducts([...products, editingProduct]);
-      setSuccess("Product added successfully!");
-    } else {
-      updateProducts(
-        products.map((p) =>
-          p.id === editingProduct.id ? editingProduct : p,
-        ),
+    try {
+      await updateProducts(
+        isNewProduct
+          ? [...products, editingProduct]
+          : products.map((p) => (p.id === editingProduct.id ? editingProduct : p)),
       );
-      setSuccess("Product updated successfully!");
+      setError("");
+      setSuccess(isNewProduct ? "Product added successfully!" : "Product updated successfully!");
+    } catch {
+      setError("Could not save the product. Check that this device has free space.");
     }
 
     setEditingProduct(null);
@@ -102,11 +108,16 @@ export function SettingsPage({
     setIsDeleteDialogOpen(true);
   };
 
-  const handleDeleteProduct = () => {
+  const handleDeleteProduct = async () => {
     if (!productToDelete) return;
 
-    updateProducts(products.filter((p) => p.id !== productToDelete));
-    setSuccess("Product deleted successfully!");
+    try {
+      await updateProducts(products.filter((p) => p.id !== productToDelete));
+      setError("");
+      setSuccess("Product deleted successfully!");
+    } catch {
+      setError("Could not delete the product. Please try again.");
+    }
     setIsDeleteDialogOpen(false);
     setProductToDelete(null);
     setTimeout(resetMessages, 3000);
@@ -123,9 +134,10 @@ export function SettingsPage({
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto space-y-6">
           <Tabs defaultValue="about">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="about">About</TabsTrigger>
-              <TabsTrigger value="products">Product Management</TabsTrigger>
+              <TabsTrigger value="products">Products</TabsTrigger>
+              <TabsTrigger value="backup">Backup</TabsTrigger>
             </TabsList>
 
             {/* About Tab */}
@@ -240,6 +252,10 @@ export function SettingsPage({
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="backup">
+              <BackupCard backup={{ sales: transactions, products }} restore={restore} />
             </TabsContent>
 
             {/* Product Management Tab */}
