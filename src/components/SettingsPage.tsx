@@ -28,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./ui/dialog";
-import { v4 as uuidv4 } from "uuid";
 import { BackupCard } from "./BackupCard";
 import { BusinessForm } from "./BusinessForm";
 import { PromptForm } from "./PromptForm";
@@ -78,7 +77,7 @@ export function SettingsPage({
 
   const handleAddProduct = () => {
     resetMessages();
-    setEditingProduct({ id: uuidv4(), name: "", price: 0 });
+    setEditingProduct({ id: crypto.randomUUID(), name: "", price: 0 });
     setIsNewProduct(true);
   };
 
