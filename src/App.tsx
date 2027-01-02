@@ -167,6 +167,12 @@ export default function App() {
   const updateProducts = async (newProducts: Product[]) => {
     await save([], { products: newProducts });
     setProducts(newProducts);
+    setCart((current) =>
+      current.flatMap((item) => {
+        const product = newProducts.find((p) => p.id === item.product.id);
+        return product ? [{ ...item, product }] : [];
+      }),
+    );
   };
 
   const restore = async (backup: Backup) => {
