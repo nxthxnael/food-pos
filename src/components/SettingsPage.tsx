@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Save, Info, DollarSign, Edit2, Trash2, Plus } from "lucide-react";
-import { Header } from "./Header";
+import { Save, DollarSign, Edit2, Trash2, Plus } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -12,7 +11,6 @@ import {
   CardTitle,
 } from "./ui/card";
 import { Alert, AlertDescription } from "./ui/alert";
-import { Separator } from "./ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import {
   Table,
@@ -32,6 +30,8 @@ import {
 } from "./ui/dialog";
 import { v4 as uuidv4 } from "uuid";
 import { BackupCard } from "./BackupCard";
+import { BusinessForm } from "./BusinessForm";
+import type { Business } from "../lib/business";
 import type { Backup } from "../lib/backup";
 import type { Product, Transaction } from "../App";
 
@@ -39,18 +39,18 @@ interface SettingsPageProps {
   products: Product[];
   updateProducts: (products: Product[]) => Promise<void>;
   transactions: Transaction[];
+  business: Business;
+  saveBusiness: (business: Business, pin?: string) => Promise<void>;
   restore: (backup: Backup) => Promise<void>;
-  navigateTo: (page: "home" | "checkout" | "transactions" | "settings") => void;
-  onLogout: () => void;
 }
 
 export function SettingsPage({
   products,
   updateProducts,
   transactions,
+  business,
+  saveBusiness,
   restore,
-  navigateTo,
-  onLogout,
 }: SettingsPageProps) {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
@@ -124,138 +124,47 @@ export function SettingsPage({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header
-        onLogout={onLogout}
-        navigateTo={navigateTo}
-        currentPage="settings"
-      />
-
-      <main className="container mx-auto px-4 py-8">
+    <>
+<main className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto space-y-6">
-          <Tabs defaultValue="about">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="about">About</TabsTrigger>
+          <Tabs defaultValue="business">
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="business">Business</TabsTrigger>
               <TabsTrigger value="products">Products</TabsTrigger>
               <TabsTrigger value="backup">Backup</TabsTrigger>
+              <TabsTrigger value="about">About</TabsTrigger>
             </TabsList>
+
+            <TabsContent value="business">
+              <Card className="border-2 border-gray-200">
+                <CardHeader>
+                  <CardTitle style={{ color: "#333333" }}>Business details</CardTitle>
+                  <CardDescription>Where your customers send their payments</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <BusinessForm initial={business} hasPin onSave={saveBusiness} />
+                </CardContent>
+              </Card>
+            </TabsContent>
 
             {/* About Tab */}
             <TabsContent value="about">
               <Card className="border-2 border-gray-200">
                 <CardHeader>
-                  <CardTitle
-                    className="flex items-center"
-                    style={{ color: "#333333" }}
-                  >
-                    <Info
-                      className="w-5 h-5 mr-2"
-                      style={{ color: "#FFD700" }}
-                    />
-                    About Food POS
-                  </CardTitle>
-                  <CardDescription>
-                    Business information and system details
-                  </CardDescription>
+                  <CardTitle style={{ color: "#333333" }}>About Food POS</CardTitle>
+                  <CardDescription>A point of sale for small food businesses</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-4">
-                    <div
-                      className="p-6 rounded-lg"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, #FFF9E6 0%, #FFFFFF 100%)",
-                      }}
-                    >
-                      <h3 className="text-xl mb-2" style={{ color: "#333333" }}>
-                        Welcome to Food POS
-                      </h3>
-                      <p className="text-gray-600 leading-relaxed">
-                        Your all-in-one point of sale system for managing
-                        food sales. We make it easy to process M-Pesa
-                        payments, track transactions, and manage your inventory
-                        efficiently.
-                      </p>
-                    </div>
-
-                    <Separator />
-
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div>
-                        <h4 className="mb-3" style={{ color: "#333333" }}>
-                          Business Details
-                        </h4>
-                        <dl className="space-y-2 text-sm">
-                          <div className="flex justify-between">
-                            <dt className="text-gray-500">Business Name:</dt>
-                            <dd>Food POS</dd>
-                          </div>
-                          <div className="flex justify-between">
-                            <dt className="text-gray-500">Location:</dt>
-                            <dd>Kenya</dd>
-                          </div>
-                          <div className="flex justify-between">
-                            <dt className="text-gray-500">Payment Method:</dt>
-                            <dd>M-Pesa</dd>
-                          </div>
-                          <div className="flex justify-between">
-                            <dt className="text-gray-500">Tax Rate:</dt>
-                            <dd>16% VAT</dd>
-                          </div>
-                        </dl>
-                      </div>
-
-                      <div>
-                        <h4 className="mb-3" style={{ color: "#333333" }}>
-                          System Features
-                        </h4>
-                        <ul className="space-y-2 text-sm text-gray-600">
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>Real-time M-Pesa integration</span>
-                          </li>
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>Transaction history & reporting</span>
-                          </li>
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>Flexible pricing management</span>
-                          </li>
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>CSV export for accounting</span>
-                          </li>
-                          <li className="flex items-start">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700] mt-2 mr-2"></span>
-                            <span>Mobile-responsive design</span>
-                          </li>
-                        </ul>
-                      </div>
-                    </div>
-
-                    <Separator />
-
-                    <div className="p-4 bg-blue-50 border-2 border-blue-200 rounded-lg">
-                      <h4 className="mb-2 text-blue-900">Support & Contact</h4>
-                      <p className="text-sm text-blue-700">
-                        For technical support or business inquiries, please
-                        contact our team. We&apos;re here to help you grow your
-                        business!
-                      </p>
-                    </div>
-
-                    <div className="text-center text-sm text-gray-500 pt-4">
-                      <p>Food POS v1.0.0</p>
-                      <p className="mt-1">© 2025 All rights reserved</p>
-                    </div>
-                  </div>
+                <CardContent className="space-y-2 text-gray-600">
+                  <p>
+                    Your sales, products and business details are stored on this device only. They
+                    are never uploaded.
+                  </p>
                 </CardContent>
               </Card>
             </TabsContent>
 
             <TabsContent value="backup">
-              <BackupCard backup={{ sales: transactions, products }} restore={restore} />
+              <BackupCard backup={{ sales: transactions, products, business }} restore={restore} />
             </TabsContent>
 
             {/* Product Management Tab */}
@@ -468,6 +377,6 @@ export function SettingsPage({
           </Tabs>
         </div>
       </main>
-    </div>
+    </>
   );
 }

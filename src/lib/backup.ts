@@ -1,10 +1,17 @@
 import type { Product, Transaction } from "../App";
+import { type Business, checkBusiness } from "./business.ts";
 
 export interface Backup {
   sales: Transaction[];
   products: Product[];
+  business?: Business;
 }
 
+const isBusiness = (b: Business) =>
+  ["till", "paybill"].includes(b?.method) &&
+  [b.name, b.number, b.account].every((value) => typeof value === "string") &&
+  typeof b.vatPercent === "number" &&
+  !checkBusiness(b);
 const isText = (value: unknown) => typeof value === "string" && value !== "";
 const isAmount = (value: unknown) => Number.isFinite(value) && (value as number) >= 0;
 const isProduct = (p: Product) => isText(p?.id) && isText(p.name) && isAmount(p.price);
@@ -17,8 +24,8 @@ const isSale = (s: Transaction) =>
   Array.isArray(s.items) &&
   s.items.every((item) => isProduct(item?.product) && isAmount(item.quantity));
 
-export const createBackup = ({ sales, products }: Backup) =>
-  JSON.stringify({ app: "food-pos", version: 1, sales, products });
+export const createBackup = (backup: Backup) =>
+  JSON.stringify({ app: "food-pos", version: 1, ...backup });
 
 export function parseBackup(text: string): Backup {
   let data;
@@ -30,15 +37,16 @@ export function parseBackup(text: string): Backup {
   if (data?.app !== "food-pos") throw new Error("This file is not a Food POS backup.");
   if (data.version !== 1)
     throw new Error("This backup is from a newer version. Update the app first.");
-  const { sales, products } = data;
+  const { sales, products, business } = data;
   if (
     !Array.isArray(sales) ||
     !Array.isArray(products) ||
     !sales.every(isSale) ||
-    !products.every(isProduct)
+    !products.every(isProduct) ||
+    (business && !isBusiness(business))
   )
     throw new Error("This backup is damaged, so nothing was restored.");
-  return { sales, products };
+  return { sales, products, business };
 }
 
 /** Adds the restored records to the current ones. The restored copy wins when both have an id. */

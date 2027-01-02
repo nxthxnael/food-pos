@@ -1,11 +1,15 @@
 import { useState, useEffect } from "react";
-import { LoginPage } from "./components/LoginPage";
+import { Header } from "./components/Header";
+import { SetupPage } from "./components/SetupPage";
+import { UnlockPage } from "./components/UnlockPage";
 import { HomePage } from "./components/HomePage";
 import { CheckoutPage } from "./components/CheckoutPage";
 import { TransactionsPage } from "./components/TransactionsPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { type Backup, mergeById } from "./lib/backup";
+import type { Business } from "./lib/business";
 import { load, newestFirst, save } from "./lib/db";
+import { checkPin, createPin, type Pin } from "./lib/pin";
 
 export interface Product {
   id: string;
@@ -27,29 +31,27 @@ export interface Transaction {
   status: "Paid" | "Pending" | "Failed";
 }
 
-type Page = "login" | "home" | "checkout" | "transactions" | "settings";
+type Page = "home" | "checkout" | "transactions" | "settings";
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => localStorage.getItem("snax_auth") === "true",
-  );
-  const [currentPage, setCurrentPage] = useState<Page>(
-    isAuthenticated ? "home" : "login",
-  );
+  // a reload in the same tab stays unlocked, a new tab or window asks for the pin
+  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem("unlocked") === "true");
+  const [business, setBusiness] = useState<Business>();
+  const [pin, setPin] = useState<Pin>();
+  const [currentPage, setCurrentPage] = useState<Page>("home");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [products, setProducts] = useState<Product[]>([
-    { id: "1", name: "Original Roll", price: 25 },
-    { id: "2", name: "Chilli Roll", price: 45 },
-  ]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
     load()
       .then(({ sales, settings }) => {
         setTransactions(sales);
-        if (settings.products) setProducts(settings.products);
+        setProducts(settings.products ?? []);
+        setBusiness(settings.business);
+        setPin(settings.pin);
         setLoading("ready");
       })
       .catch((error) => {
@@ -58,23 +60,32 @@ export default function App() {
       });
   }, []);
 
-  const handleLogin = (username: string, password: string) => {
-    // Simple authentication (in production, this would be server-side)
-    if (username === "admin" && password === "admin123") {
-      setIsAuthenticated(true);
-      localStorage.setItem("snax_auth", "true");
-      setCurrentPage("home");
-      return true;
-    }
-    return false;
+  const unlock = () => {
+    sessionStorage.setItem("unlocked", "true");
+    setUnlocked(true);
   };
 
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    localStorage.removeItem("snax_auth");
-    setCurrentPage("login");
-    setCart([]);
-    setPhoneNumber("");
+  const handleUnlock = async (typed: string) => {
+    const correct = pin !== undefined && (await checkPin(typed, pin));
+    if (correct) unlock();
+    return correct;
+  };
+
+  const handleLock = () => {
+    sessionStorage.removeItem("unlocked");
+    setUnlocked(false);
+    setCurrentPage("home");
+    clearCart();
+  };
+
+  const saveBusiness = async (newBusiness: Business, typedPin?: string) => {
+    const newPin = typedPin ? await createPin(typedPin) : pin;
+    await save([], { business: newBusiness, pin: newPin });
+    setBusiness(newBusiness);
+    setPin(newPin);
+    unlock();
+    // asks the browser not to clear the records when space runs low
+    navigator.storage?.persist?.();
   };
 
   const addToCart = (product: Product, quantity: number) => {
@@ -121,8 +132,12 @@ export default function App() {
 
   const restore = async (backup: Backup) => {
     const newProducts = mergeById(products, backup.products);
-    await save(backup.sales, { products: newProducts });
+    await save(backup.sales, {
+      products: newProducts,
+      ...(backup.business && { business: backup.business }),
+    });
     setProducts(newProducts);
+    setBusiness(backup.business ?? business);
     setTransactions(newestFirst(mergeById(transactions, backup.sales)));
   };
 
@@ -140,12 +155,22 @@ export default function App() {
     );
   }
 
-  if (!isAuthenticated) {
-    return <LoginPage onLogin={handleLogin} />;
+  if (!business || !pin) {
+    return <SetupPage business={business} onSave={saveBusiness} restore={restore} />;
+  }
+
+  if (!unlocked) {
+    return <UnlockPage businessName={business.name} onUnlock={handleUnlock} />;
   }
 
   return (
-    <>
+    <div className="min-h-screen bg-gray-50">
+      <Header
+        businessName={business.name}
+        onLock={handleLock}
+        navigateTo={navigateTo}
+        currentPage={currentPage}
+      />
       {currentPage === "home" && (
         <HomePage
           products={products}
@@ -155,13 +180,13 @@ export default function App() {
           addToCart={addToCart}
           updateCartItemQuantity={updateCartItemQuantity}
           navigateTo={navigateTo}
-          onLogout={handleLogout}
         />
       )}
       {currentPage === "checkout" && (
         <CheckoutPage
           cart={cart}
           phoneNumber={phoneNumber}
+          vatPercent={business.vatPercent}
           navigateTo={navigateTo}
           addTransaction={addTransaction}
           clearCart={clearCart}
@@ -170,8 +195,6 @@ export default function App() {
       {currentPage === "transactions" && (
         <TransactionsPage
           transactions={transactions}
-          navigateTo={navigateTo}
-          onLogout={handleLogout}
         />
       )}
       {currentPage === "settings" && (
@@ -179,11 +202,11 @@ export default function App() {
           products={products}
           updateProducts={updateProducts}
           transactions={transactions}
+          business={business}
+          saveBusiness={saveBusiness}
           restore={restore}
-          navigateTo={navigateTo}
-          onLogout={handleLogout}
         />
       )}
-    </>
+    </div>
   );
 }
