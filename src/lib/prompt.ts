@@ -16,12 +16,16 @@ type Answer =
   | { status: "failed"; reason: string };
 
 /** Set by whoever publishes the app. Without it the app only records payments by hand. */
-export const relayUrl: string | undefined = import.meta.env?.VITE_RELAY_URL;
+export const relayUrl: string | undefined = import.meta.env?.VITE_RELAY_URL?.replace(
+  /\/+$/,
+  "",
+);
 
 export function checkPromptKeys(keys: PromptKeys) {
   if (!/^\d{5,7}$/.test(keys.shortCode)) return "Enter the short code from Daraja (5 to 7 digits).";
-  if (!keys.consumerKey || !keys.consumerSecret || !keys.passkey)
-    return "Enter the consumer key, consumer secret and passkey.";
+  // plain characters only, because a copied key can carry an invisible one that breaks the prompt
+  if (![keys.consumerKey, keys.consumerSecret, keys.passkey].every((key) => /^[!-~]+$/.test(key)))
+    return "Enter the consumer key, consumer secret and passkey, without spaces or hidden characters.";
 }
 
 /** Returns why the relay refused, or undefined when the prompt was passed on. */

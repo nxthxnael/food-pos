@@ -55,12 +55,23 @@ export default function App() {
   const [oldRecordsMoved, setOldRecordsMoved] = useState(true);
   const [loading, setLoading] = useState<"loading" | "ready" | "failed">("loading");
 
+  /** Also gives the cart the new prices, and drops deleted products from it. */
+  const showProducts = (newProducts: Product[]) => {
+    setProducts(newProducts);
+    setCart((current) =>
+      current.flatMap((item) => {
+        const product = newProducts.find((p) => p.id === item.product.id);
+        return product ? [{ ...item, product }] : [];
+      }),
+    );
+  };
+
   useEffect(() => {
     const loadRecords = () =>
       load()
         .then(({ sales, settings, oldRecordsMoved }) => {
           setTransactions(sales);
-          setProducts(settings.products ?? []);
+          showProducts(settings.products ?? []);
           setBusiness(settings.business);
           setPin(settings.pin);
           setPromptKeys(settings.promptKeys);
@@ -166,7 +177,7 @@ export default function App() {
 
   const updateProducts = async (newProducts: Product[]) => {
     await save([], { products: newProducts });
-    setProducts(newProducts);
+    showProducts(newProducts);
   };
 
   const restore = async (backup: Backup) => {
