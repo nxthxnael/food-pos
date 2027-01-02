@@ -186,7 +186,7 @@ export function HomePage({
                 <div className="p-4 rounded-lg" style={{ background: 'linear-gradient(135deg, #FFF9E6 0%, #FFFFFF 100%)' }}>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600">Item Total:</span>
-                    <span className="text-2xl" style={{ color: '#FFD700' }}>KSH {itemTotal}</span>
+                    <span className="text-2xl" style={{ color: '#FFD700' }}>KSH {itemTotal.toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -237,7 +237,7 @@ export function HomePage({
                           <p className="text-sm text-gray-500">KSH {item.product.price} × {item.quantity}</p>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <p style={{ color: '#FFD700' }}>KSH {item.product.price * item.quantity}</p>
+                          <p style={{ color: '#FFD700' }}>KSH {(item.product.price * item.quantity).toFixed(2)}</p>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -253,7 +253,7 @@ export function HomePage({
                     <div className="pt-4 border-t-2 border-gray-200">
                       <div className="flex items-center justify-between mb-4">
                         <span className="text-lg">Total:</span>
-                        <span className="text-2xl" style={{ color: '#FFD700' }}>KSH {cartTotal}</span>
+                        <span className="text-2xl" style={{ color: '#FFD700' }}>KSH {cartTotal.toFixed(2)}</span>
                       </div>
                     </div>
                   </div>

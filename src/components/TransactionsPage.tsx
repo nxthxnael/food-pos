@@ -271,7 +271,7 @@ export function TransactionsPage({
                         {transaction.items.map((item, idx) => (
                           <div key={idx} className="flex items-center justify-between text-sm py-1">
                             <span>{item.product.name} × {item.quantity}</span>
-                            <span className="text-gray-500">KSH {item.product.price * item.quantity}</span>
+                            <span className="text-gray-500">KSH {(item.product.price * item.quantity).toFixed(2)}</span>
                           </div>
                         ))}
                       </div>

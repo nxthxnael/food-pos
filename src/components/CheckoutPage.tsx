@@ -107,7 +107,7 @@ export function CheckoutPage({
                       </p>
                     </div>
                     <p style={{ color: '#FFD700' }}>
-                      KSH {item.product.price * item.quantity}
+                      KSH {(item.product.price * item.quantity).toFixed(2)}
                     </p>
                   </div>
                 ))}
