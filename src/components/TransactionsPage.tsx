@@ -35,6 +35,7 @@ export function TransactionsPage({
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [toPay, setToPay] = useState<Transaction>();
   const [dateFilter, setDateFilter] = useState('');
+  const [shownCount, setShownCount] = useState(50);
 
   const filteredTransactions = transactions.filter((transaction) => {
     const matchesSearch = 
@@ -51,6 +52,8 @@ export function TransactionsPage({
 
     return matchesSearch && matchesStatus && matchesDate;
   });
+  // drawing thousands of rows freezes a phone
+  const shownTransactions = filteredTransactions.slice(0, shownCount);
 
   const handleExportCSV = () => {
     const csvContent = toCsv([
@@ -152,7 +155,7 @@ export function TransactionsPage({
             {/* Results Count */}
             <div className="flex items-center justify-between">
               <p className="text-sm text-gray-500">
-                Showing {filteredTransactions.length} of {transactions.length} transactions
+                Showing {shownTransactions.length} of {filteredTransactions.length} matches from {transactions.length} transactions
               </p>
               {(searchTerm || statusFilter !== 'all' || dateFilter) && (
                 <Button
@@ -191,7 +194,7 @@ export function TransactionsPage({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredTransactions.map((transaction) => (
+                    shownTransactions.map((transaction) => (
                       <TableRow key={transaction.id}>
                         <TableCell className="font-mono text-sm">{transaction.id}</TableCell>
                         <TableCell>
@@ -245,7 +248,7 @@ export function TransactionsPage({
                   No transactions found
                 </div>
               ) : (
-                filteredTransactions.map((transaction) => (
+                shownTransactions.map((transaction) => (
                   <Card key={transaction.id} className="border-2 border-gray-200">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center justify-between">
@@ -294,6 +297,15 @@ export function TransactionsPage({
                 ))
               )}
             </div>
+            {shownTransactions.length < filteredTransactions.length && (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setShownCount(shownCount + 50)}
+              >
+                Show more
+              </Button>
+            )}
           </CardContent>
         </Card>
       </main>
