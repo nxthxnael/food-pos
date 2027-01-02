@@ -29,6 +29,7 @@ export interface Transaction {
   items: CartItem[];
   total: number;
   status: "Paid" | "Pending" | "Failed";
+  mpesaCode?: string;
 }
 
 type Page = "home" | "checkout" | "transactions" | "settings";
@@ -120,9 +121,9 @@ export default function App() {
     setPhoneNumber("");
   };
 
-  const addTransaction = async (transaction: Transaction) => {
-    await save([transaction]);
-    setTransactions((current) => [transaction, ...current]);
+  const saveSale = async (sale: Transaction) => {
+    await save([sale]);
+    setTransactions((current) => newestFirst(mergeById(current, [sale])));
   };
 
   const updateProducts = async (newProducts: Product[]) => {
@@ -186,15 +187,17 @@ export default function App() {
         <CheckoutPage
           cart={cart}
           phoneNumber={phoneNumber}
-          vatPercent={business.vatPercent}
+          business={business}
+          transactions={transactions}
           navigateTo={navigateTo}
-          addTransaction={addTransaction}
+          saveSale={saveSale}
           clearCart={clearCart}
         />
       )}
       {currentPage === "transactions" && (
         <TransactionsPage
           transactions={transactions}
+          saveSale={saveSale}
         />
       )}
       {currentPage === "settings" && (

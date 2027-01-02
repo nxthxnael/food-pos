@@ -6,23 +6,28 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Badge } from './ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
+import { PaymentForm } from './PaymentForm';
 import { toCsv } from '../lib/csv';
 import { download, localDay } from '../lib/download';
 import type { Transaction } from '../App';
 
 interface TransactionsPageProps {
   transactions: Transaction[];
+  saveSale: (sale: Transaction) => Promise<void>;
 }
 
-export function TransactionsPage({ transactions }: TransactionsPageProps) {
+export function TransactionsPage({ transactions, saveSale }: TransactionsPageProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [toPay, setToPay] = useState<Transaction>();
   const [dateFilter, setDateFilter] = useState('');
 
   const filteredTransactions = transactions.filter((transaction) => {
     const matchesSearch = 
       transaction.phoneNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
       transaction.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      transaction.mpesaCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       transaction.items.some(item => 
         item.product.name.toLowerCase().includes(searchTerm.toLowerCase())
       );
@@ -36,7 +41,7 @@ export function TransactionsPage({ transactions }: TransactionsPageProps) {
 
   const handleExportCSV = () => {
     const csvContent = toCsv([
-      ['Transaction ID', 'Date', 'Phone Number', 'Products', 'Total', 'Status'],
+      ['Transaction ID', 'Date', 'Phone Number', 'Products', 'Total', 'Status', 'M-Pesa Code'],
       ...filteredTransactions.map(t => [
         t.id,
         new Date(t.date).toLocaleString(),
@@ -44,6 +49,7 @@ export function TransactionsPage({ transactions }: TransactionsPageProps) {
         t.items.map(i => `${i.product.name} (${i.quantity})`).join('; '),
         t.total.toFixed(2),
         t.status,
+        t.mpesaCode ?? '',
       ])
     ]);
 
@@ -174,7 +180,7 @@ export function TransactionsPage({ transactions }: TransactionsPageProps) {
                         <TableCell>
                           <div className="flex items-center">
                             <Phone className="w-3 h-3 mr-2 text-gray-400" />
-                            {transaction.phoneNumber}
+                            {transaction.phoneNumber || 'No phone'}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -189,10 +195,18 @@ export function TransactionsPage({ transactions }: TransactionsPageProps) {
                         <TableCell style={{ color: '#FFD700' }}>
                           KSH {transaction.total.toFixed(2)}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="space-y-2">
                           <Badge className={getStatusColor(transaction.status)}>
                             {transaction.status}
                           </Badge>
+                          {transaction.mpesaCode && (
+                            <div className="font-mono text-sm">{transaction.mpesaCode}</div>
+                          )}
+                          {transaction.status !== 'Paid' && (
+                            <Button variant="outline" size="sm" onClick={() => setToPay(transaction)}>
+                              Record payment
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))
@@ -227,7 +241,7 @@ export function TransactionsPage({ transactions }: TransactionsPageProps) {
                         </div>
                         <div className="flex items-center text-gray-600">
                           <Phone className="w-4 h-4 mr-2" />
-                          {transaction.phoneNumber}
+                          {transaction.phoneNumber || 'No phone'}
                         </div>
                       </div>
                       <div className="pt-2 border-t border-gray-200">
@@ -244,6 +258,14 @@ export function TransactionsPage({ transactions }: TransactionsPageProps) {
                           KSH {transaction.total.toFixed(2)}
                         </span>
                       </div>
+                      {transaction.mpesaCode && (
+                        <p className="font-mono text-sm">{transaction.mpesaCode}</p>
+                      )}
+                      {transaction.status !== 'Paid' && (
+                        <Button variant="outline" size="sm" onClick={() => setToPay(transaction)}>
+                          Record payment
+                        </Button>
+                      )}
                     </CardContent>
                   </Card>
                 ))
@@ -252,6 +274,26 @@ export function TransactionsPage({ transactions }: TransactionsPageProps) {
           </CardContent>
         </Card>
       </main>
+
+      <Dialog open={!!toPay} onOpenChange={() => setToPay(undefined)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Record payment</DialogTitle>
+            <DialogDescription>
+              KSH {toPay?.total} for sale {toPay?.id}
+            </DialogDescription>
+          </DialogHeader>
+          {toPay && (
+            <PaymentForm
+              sale={toPay}
+              sales={transactions}
+              saveSale={saveSale}
+              unpaid="Failed"
+              onSaved={() => setToPay(undefined)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
